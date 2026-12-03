@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Rastrojero · Cámara</title>
+<style>
+  :root{--bg:#0e1115;--card:#171b21;--tx:#e6e8eb;--mu:#8b93a0;--ok:#3ecf8e;--err:#ff6b6b;--warn:#f2a93b;--pri:#4c8dff}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--tx);font:15px system-ui,sans-serif}
+  header{padding:12px 14px;display:flex;justify-content:space-between;align-items:center}
+  header b{font-size:17px}
+  #est{font-weight:600}
+  video{width:100%;max-height:55vh;object-fit:contain;background:#000;display:block}
+  .card{background:var(--card);margin:10px;padding:12px;border-radius:10px}
+  .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0}
+  .mu{color:var(--mu)}
+  select,button{font:inherit;color:var(--tx);background:#232933;border:1px solid #2e3540;border-radius:8px;padding:8px 10px}
+  button.pri{background:var(--pri);border-color:var(--pri)}
+  .mono{font-family:ui-monospace,monospace;font-size:13px}
+  #qr{font-size:16px;font-weight:600;color:var(--warn)}
+  #negro{position:fixed;inset:0;background:#000;display:none;z-index:9;align-items:flex-end;justify-content:center;padding-bottom:30px}
+  #negro span{color:#333;font-size:13px}
+  #aviso{display:none;border:1px solid var(--err)}
+</style>
+</head>
+<body>
+<header><b>Rastrojero · Cámara</b><span id="est" class="mu">iniciando…</span></header>
+<video id="vid" playsinline muted autoplay></video>
+<canvas id="cv" style="display:none"></canvas>
+
+<div class="card" id="aviso"></div>
+
+<div class="card">
+  <div class="row"><span class="mu">Enviados</span><span class="mono" id="stat">—</span></div>
+  <div class="row"><span class="mu">QR</span><span id="qr" class="mono">—</span></div>
+  <div class="row"><span class="mu">Pantalla</span><span class="mono" id="wl">—</span></div>
+</div>
+
+<div class="card">
+  <div class="row">
+    <span class="mu">Cámara</span>
+    <select id="camSel" style="flex:1"><option value="">trasera (automática)</option></select>
+  </div>
+  <div class="row" id="zoomRow" style="display:none">
+    <span class="mu">Zoom</span><input type="range" id="zoom" style="flex:1"><span class="mono" id="zoomTxt"></span>
+  </div>
+  <div class="row">
+    <span class="mu">Enfoque</span>
+    <select id="foco"><option value="auto">automático</option><option value="fijo">fijo</option></select>
+    <button id="bEnfocar">Enfocar ahora y fijar</button>
+  </div>
+  <div class="row" id="focoRow" style="display:none">
+    <span class="mu">Distancia</span><input type="range" id="focoDist" style="flex:1"><span class="mono" id="focoTxt"></span>
+  </div>
+  <div class="row"><span class="mu" id="focoInfo" style="font-size:13px"></span></div>
+  <div class="row">
+    <span class="mu">Resolución</span>
+    <select id="res"><option value="640x480">640×480</option><option value="960x720">960×720</option><option value="1280x720">1280×720</option></select>
+    <span class="mu">Cuadros/s</span>
+    <select id="fps"><option>3</option><option>5</option><option selected>8</option><option>12</option></select>
+  </div>
+  <div class="row">
+    <span class="mu">Calidad</span>
+    <select id="cal"><option value="0.5">baja</option><option value="0.65" selected>media</option><option value="0.8">alta</option></select>
+    <span class="mu">Rotar</span>
+    <select id="rot"><option value="0">0°</option><option value="90">90°</option><option value="180">180°</option><option value="270">270°</option></select>
+  </div>
+  <div class="row">
+    <button class="pri" id="bIni">Reiniciar cámara</button>
+    <button id="bNegro">Pantalla negra</button>
+  </div>
+  <div class="mu" style="font-size:13px">Dejá esta página abierta y el celular cargando. Si la pantalla se apaga, al prenderla la cámara vuelve sola. “Pantalla negra” tapa todo para que no caliente: tocá dos veces para salir.</div>
+</div>
+
+<div id="negro"><span id="negroTxt">transmitiendo</span></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const vid = $("#vid"), cv = $("#cv"), ctx = cv.getContext("2d");
+let stream = null, wake = null, corriendo = false, enviados = 0, bytes = 0, tStat = performance.now(), fallas = 0;
+
+let cfgCam = "", cfgZoom = null, cfgFoco = "auto", cfgFocoDist = null, focoEstado = "";
+function guardarCfg(){ try{ localStorage.setItem("camcfg", JSON.stringify({res:$("#res").value,fps:$("#fps").value,cal:$("#cal").value,rot:$("#rot").value,cam:$("#camSel").value,zoom:cfgZoom,foco:cfgFoco,focoDist:cfgFocoDist})); }catch(e){} }
+function cargarCfg(){ try{ const c = JSON.parse(localStorage.getItem("camcfg")||"{}"); for(const k of ["res","fps","cal","rot"]) if(c[k]) $("#"+k).value = c[k]; cfgCam = c.cam || ""; cfgZoom = c.zoom ?? null; cfgFoco = c.foco || "auto"; cfgFocoDist = c.focoDist ?? null; $("#foco").value = cfgFoco; }catch(e){} }
+
+// ---- enfoque: automático (continuo) o fijo (manual, a una distancia). "Enfocar ahora y fijar" enfoca una vez y lo deja fijo ahí.
+function pista(){ return stream && stream.getVideoTracks()[0]; }
+function capsFoco(){ const tr = pista(); return tr && tr.getCapabilities ? tr.getCapabilities() : {}; }
+function puedeFijar(){ const c = capsFoco(); return !!(c.focusMode && c.focusMode.includes("manual") && c.focusDistance); }
+function infoFoco(txt){ focoEstado = txt; $("#focoInfo").textContent = txt; }
+async function aplicarFoco(){
+  const tr = pista(); if(!tr) return;
+  const c = capsFoco();
+  if(!c.focusMode){ infoFoco("este Chrome no permite controlar el enfoque de esta cámara"); $("#focoRow").style.display = "none"; return; }
+  if(cfgFoco === "fijo" && puedeFijar()){
+    const fd = c.focusDistance, d = $("#focoDist");
+    d.min = fd.min; d.max = fd.max; d.step = fd.step || 0.01;
+    const v = cfgFocoDist != null ? Math.min(fd.max, Math.max(fd.min, cfgFocoDist)) : (tr.getSettings().focusDistance ?? fd.min);
+    d.value = v; $("#focoTxt").textContent = (+v).toFixed(2);
+    $("#focoRow").style.display = "flex";
+    try{ await tr.applyConstraints({advanced:[{focusMode:"manual", focusDistance:+v}]}); infoFoco("fijo en " + (+v).toFixed(2)); }
+    catch(e){ infoFoco("no se pudo fijar el enfoque: " + e.message); }
+  }else{
+    $("#focoRow").style.display = "none";
+    if(cfgFoco === "fijo") infoFoco("esta cámara no acepta enfoque fijo (modos: " + c.focusMode.join(", ") + ")");
+    try{ if(c.focusMode.includes("continuous")) await tr.applyConstraints({advanced:[{focusMode:"continuous"}]}); if(cfgFoco !== "fijo") infoFoco("automático"); }catch(e){}
+  }
+}
+async function enfocarAhora(){
+  const tr = pista(), c = capsFoco();
+  if(!tr || !c.focusMode){ infoFoco("este Chrome no permite controlar el enfoque de esta cámara"); return; }
+  infoFoco("enfocando…");
+  try{
+    const modo = c.focusMode.includes("single-shot") ? "single-shot" : (c.focusMode.includes("continuous") ? "continuous" : null);
+    if(modo) await tr.applyConstraints({advanced:[{focusMode:modo}]});
+    await new Promise(r => setTimeout(r, 2000));
+    const d = tr.getSettings().focusDistance;
+    if(puedeFijar() && d != null){ cfgFoco = "fijo"; cfgFocoDist = d; $("#foco").value = "fijo"; guardarCfg(); await aplicarFoco(); }
+    else infoFoco("enfocó, pero esta cámara no deja fijarlo (sigue automático)");
+  }catch(e){ infoFoco("no se pudo enfocar: " + e.message); }
+}
+
+async function listarCamaras(){
+  try{
+    const devs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === "videoinput");
+    const sel = $("#camSel"), actual = sel.value || cfgCam;
+    sel.innerHTML = `<option value="">trasera (automática)</option>` +
+      devs.map((d, i) => `<option value="${d.deviceId}">${d.label || ("cámara " + (i + 1))}</option>`).join("");
+    if([...sel.options].some(o => o.value === actual)) sel.value = actual;
+  }catch(e){}
+}
+
+function prepararZoom(tr){
+  const caps = tr.getCapabilities ? tr.getCapabilities() : {};
+  const z = $("#zoom");
+  if(!caps.zoom){ $("#zoomRow").style.display = "flex"; $("#zoom").style.display = "none"; $("#zoomTxt").textContent = "este Chrome no ofrece zoom para esta cámara"; return; }
+  $("#zoom").style.display = "";
+  $("#zoomRow").style.display = "flex";
+  z.min = caps.zoom.min; z.max = caps.zoom.max; z.step = caps.zoom.step || 0.1;
+  const ini = cfgZoom != null ? Math.min(caps.zoom.max, Math.max(caps.zoom.min, cfgZoom)) : (tr.getSettings().zoom || caps.zoom.min);
+  z.value = ini; $("#zoomTxt").textContent = (+ini).toFixed(1) + "×  (" + caps.zoom.min + "–" + caps.zoom.max + ")";
+  if(cfgZoom != null) tr.applyConstraints({advanced:[{zoom:ini}]}).catch(() => {});
+}
+function estado(txt, color){ $("#est").textContent = txt; $("#est").style.color = color || "var(--mu)"; $("#negroTxt").textContent = txt; }
+function aviso(html){ const a = $("#aviso"); a.style.display = html ? "block" : "none"; a.innerHTML = html || ""; }
+
+async function pedirWakeLock(){
+  if(!("wakeLock" in navigator)){ $("#wl").textContent = "sin wake lock (usá “Permanecer activo”)"; return; }
+  try{
+    wake = await navigator.wakeLock.request("screen");
+    $("#wl").textContent = "se mantiene prendida";
+    wake.addEventListener("release", () => { $("#wl").textContent = "liberada"; });
+  }catch(e){ $("#wl").textContent = "wake lock rechazado: " + e.message; }
+}
+
+async function iniciarCamara(){
+  if(!window.isSecureContext || !navigator.mediaDevices){
+    aviso(`<b style="color:var(--err)">Chrome no deja usar la cámara en esta dirección.</b><br>
+      En <span class="mono">chrome://flags</span> → <i>Insecure origins treated as secure</i> agregá
+      <span class="mono">${location.origin}</span>, activalo y tocá Relaunch.`);
+    estado("sin permiso de cámara", "var(--err)");
+    return false;
+  }
+  if(stream){ stream.getTracks().forEach(t => t.stop()); stream = null; }
+  const [w, h] = $("#res").value.split("x").map(Number);
+  const dev = $("#camSel").value || cfgCam;
+  const video = {width:{ideal:w}, height:{ideal:h}, frameRate:{ideal:15, max:30}, zoom:true};   // zoom:true pide el permiso de zoom (sin eso Chrome no lo muestra)
+  if(dev) video.deviceId = {exact: dev}; else video.facingMode = {ideal:"environment"};
+  try{
+    try{ stream = await navigator.mediaDevices.getUserMedia({audio:false, video}); }
+    catch(e){
+      if(!dev) throw e;                       // la cámara guardada ya no existe: volver a la automática
+      cfgCam = ""; $("#camSel").value = "";
+      delete video.deviceId; video.facingMode = {ideal:"environment"};
+      stream = await navigator.mediaDevices.getUserMedia({audio:false, video});
+    }
+  }catch(e){
+    aviso(`<b style="color:var(--err)">No se pudo abrir la cámara:</b> ${e.name} – ${e.message}<br>
+      Revisá que Chrome tenga permiso de cámara y que ninguna otra app (IP Webcam) la esté usando.`);
+    estado("cámara no disponible", "var(--err)");
+    return false;
+  }
+  aviso("");
+  const tr = stream.getVideoTracks()[0];
+  tr.addEventListener("ended", () => { estado("cámara cortada, reconectando…", "var(--warn)"); setTimeout(iniciarCamara, 800); });
+  vid.srcObject = stream;
+  try{ await vid.play(); }catch(e){}
+  await listarCamaras();
+  prepararZoom(tr);
+  await aplicarFoco();
+  pedirWakeLock();
+  return true;
+}
+
+function camViva(){ return stream && stream.getVideoTracks().some(t => t.readyState === "live") && vid.videoWidth > 0; }
+
+function capturar(){
+  const rot = +$("#rot").value, vw = vid.videoWidth, vh = vid.videoHeight;
+  const giro = rot === 90 || rot === 270;
+  cv.width = giro ? vh : vw; cv.height = giro ? vw : vh;
+  ctx.save();
+  ctx.translate(cv.width / 2, cv.height / 2);
+  ctx.rotate(rot * Math.PI / 180);
+  ctx.drawImage(vid, -vw / 2, -vh / 2, vw, vh);
+  ctx.restore();
+  return new Promise(res => cv.toBlob(res, "image/jpeg", +$("#cal").value));
+}
+
+async function bucle(){
+  if(corriendo) return; corriendo = true;
+  while(true){
+    const t0 = performance.now(), periodo = 1000 / +$("#fps").value;
+    if(document.visibilityState !== "visible"){ await new Promise(r => setTimeout(r, 300)); continue; }
+    if(!camViva()){ await new Promise(r => setTimeout(r, 300)); continue; }
+    try{
+      const blob = await capturar();
+      const fd = capsFoco().focusDistance;
+      const hdr = {"Content-Type":"image/jpeg", "X-Foco": encodeURIComponent(focoEstado)};
+      if(fd && fd.min != null && fd.max != null) hdr["X-Foco-Rango"] = fd.min + "," + fd.max;
+      const r = await fetch("/api/cam/frame", {method:"POST", headers:hdr, body:blob, cache:"no-store"});
+      const j = await r.json();
+      if(!j.ok) throw new Error(j.error || ("HTTP " + r.status));
+      enviados++; bytes += blob.size; fallas = 0;
+      if(j.qr) $("#qr").textContent = j.qr;
+      if(j.enfocar) enfocarAhora();
+      if(j.foco_dist != null && puedeFijar()){     // barrido de enfoque del server: aplica la distancia pedida
+        cfgFoco = "fijo"; cfgFocoDist = +j.foco_dist; $("#foco").value = "fijo"; guardarCfg(); aplicarFoco();
+      }
+      estado(j.pedido ? "transmitiendo · el robot pide QR" : "transmitiendo", "var(--ok)");
+    }catch(e){
+      fallas++;
+      estado("sin conexión con el panel (" + e.message + ")", "var(--err)");
+      await new Promise(r => setTimeout(r, Math.min(3000, 500 * fallas)));
+    }
+    const ahora = performance.now();
+    if(ahora - tStat > 2000){
+      const s = (ahora - tStat) / 1000;
+      $("#stat").textContent = `${(enviados / s).toFixed(1)} cuadros/s · ${(bytes / 1024 / s).toFixed(0)} KB/s · ${vid.videoWidth}×${vid.videoHeight}`;
+      enviados = 0; bytes = 0; tStat = ahora;
+    }
+    const resto = periodo - (performance.now() - t0);
+    if(resto > 0) await new Promise(r => setTimeout(r, resto));
+  }
+}
+
+document.addEventListener("visibilitychange", async () => {
+  if(document.visibilityState === "visible"){
+    if(!camViva()){ estado("volviendo a abrir la cámara…", "var(--warn)"); await iniciarCamara(); }
+    if(!wake || wake.released) pedirWakeLock();
+  }
+});
+
+for(const id of ["res","fps","cal","rot","camSel"]) $("#"+id).addEventListener("change", () => { if(id === "camSel"){ cfgCam = $("#camSel").value; cfgZoom = null; } guardarCfg(); if(id === "res" || id === "camSel") iniciarCamara(); });
+$("#zoom").addEventListener("input", () => {
+  const v = +$("#zoom").value; cfgZoom = v; $("#zoomTxt").textContent = v.toFixed(1) + "×  (" + $("#zoom").min + "–" + $("#zoom").max + ")"; guardarCfg();
+  const tr = stream && stream.getVideoTracks()[0]; if(tr) tr.applyConstraints({advanced:[{zoom:v}]}).catch(() => {});
+});
+$("#foco").addEventListener("change", () => { cfgFoco = $("#foco").value; guardarCfg(); aplicarFoco(); });
+$("#focoDist").addEventListener("input", () => {
+  const v = +$("#focoDist").value; cfgFocoDist = v; $("#focoTxt").textContent = v.toFixed(2); guardarCfg();
+  const tr = pista(); if(tr) tr.applyConstraints({advanced:[{focusMode:"manual", focusDistance:v}]}).then(() => infoFoco("fijo en " + v.toFixed(2))).catch(() => {});
+});
+$("#bEnfocar").addEventListener("click", enfocarAhora);
+$("#bIni").addEventListener("click", iniciarCamara);
+$("#bNegro").addEventListener("click", () => { $("#negro").style.display = "flex"; });
+$("#negro").addEventListener("dblclick", () => { $("#negro").style.display = "none"; });
+
+cargarCfg();
+iniciarCamara().then(bucle);
+</script>
+</body>
+</html>

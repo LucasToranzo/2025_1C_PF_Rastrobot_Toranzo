@@ -31,3 +31,11 @@ desktop.ini
 .DS_Store
 .vscode/
 .idea/
+
+# ===== Duplicados de hardware/modelos (borrar estas carpetas a mano) =====
+hardware/cad/
+hardware/stl/
+
+# ===== Soporte del teléfono viejo (Moto G7, cama + ganchos): reemplazado por C1g =====
+hardware/modelos/soportes/C2a_cama_plana.*
+hardware/modelos/soportes/C2d_gancho_x5.*

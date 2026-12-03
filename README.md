@@ -20,7 +20,7 @@ Vehículo autónomo para transporte y picking de cajas en almacenes. Sigue una l
 | Sensado | 3 sensores IR (módulo TCRT5000), HC-SR04 sobre servo SG90 |
 | Brazo | NEMA 17 (base, direct drive) + A4988 a 1/8 de paso, encoder AS5600, 2× MG946R (hombro/codo), S3003 (gripper) |
 | Visión | Celular transmitiendo al servidor; OpenCV para QR y ubicación de la caja |
-| Energía | Pack Li-ion 21 V (5S) con BMS, fusible 10 A, bucks XL4015/XL4016 |
+| Energía | Pack Li-ion 21 V (5S) con BMS, fusible 10 A; XL4015 → 12 V (motores), XL4016 → 6 V (servos), XL4015 → 5 V (lógica), AMS1117 → 3,3 V |
 
 ## Pinout
 
@@ -57,7 +57,7 @@ docs/              Propuesta, planificación, informe final
 
 ### Firmware (Arduino IDE)
 1. Bibliotecas: `PubSubClient`, `ArduinoJson`, `AccelStepper`.
-2. Copiar `software/firmware/credenciales_ejemplo.h` como `credenciales.h` dentro de la carpeta del sketch y completar WiFi y HiveMQ.
+2. Copiar `software/firmware/credenciales_ejemplo.h` como `credenciales.h` dentro de la carpeta del sketch y completar las redes WiFi (en orden de prioridad) y los datos de HiveMQ. `wifi_redes.h` prueba las redes en ese orden y se conecta a la primera disponible.
 3. Placa: *ESP32 Dev Module*. Compilar y subir.
 
 ### Servidor

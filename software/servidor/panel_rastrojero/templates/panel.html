@@ -1,0 +1,1157 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rastrojero · Panel de pruebas</title>
+<style>
+:root{
+  --bg:#0e1115; --panel:#151a20; --panel2:#1b2129; --line:#27313b; --line2:#33404c;
+  --text:#d9e0e7; --muted:#8694a3; --dim:#5d6a77;
+  --accent:#f2a93b; --accent2:#ffcf7a; --ok:#3ecf8e; --warn:#f2a93b; --err:#ef5350; --info:#5aa9ff;
+  --mono:"JetBrains Mono","Cascadia Mono",Consolas,"Courier New",monospace;
+  --r:10px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button{font:inherit;color:inherit}
+.mono{font-family:var(--mono)}
+.muted{color:var(--muted)}
+small{font-size:12px}
+
+/* ---------- top bar ---------- */
+.topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:16px;padding:10px 18px;
+  background:linear-gradient(180deg,#141a21,#11161b);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;min-width:240px}
+.logo{width:36px;height:36px;border-radius:8px;display:grid;place-items:center;font-weight:800;color:#1a1206;
+  background:linear-gradient(135deg,var(--accent2),var(--accent));letter-spacing:-1px}
+.brand b{display:block;letter-spacing:2px;font-size:15px}
+.brand small{color:var(--muted)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;flex:1}
+.chip{display:inline-flex;align-items:center;gap:7px;padding:5px 10px;border:1px solid var(--line);border-radius:999px;
+  background:var(--panel);color:var(--muted);font-size:12.5px;white-space:nowrap}
+.chip i{width:8px;height:8px;border-radius:50%;background:var(--dim)}
+.chip.ok i{background:var(--ok);box-shadow:0 0 8px var(--ok)}
+.chip.bad i{background:var(--err)}
+.chip.ok{color:var(--text)}
+.chip em{font-style:normal;color:var(--dim)}
+.chip.modo{color:var(--accent2);border-color:#4a3a1e}
+.savebox{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted)}
+.savebox.dirty{color:var(--warn)}
+.estop{border:0;border-radius:10px;padding:10px 22px;background:#c62828;color:#fff;font-weight:800;letter-spacing:2px;
+  cursor:pointer;box-shadow:0 0 0 3px #3a1414,0 4px 14px #0008;display:flex;flex-direction:column;align-items:center;line-height:1}
+.estop small{font-size:10px;font-weight:500;letter-spacing:1px;opacity:.8;margin-top:3px}
+.estop:hover{background:#e53935}
+.estop:active{transform:translateY(1px)}
+
+/* ---------- layout ---------- */
+.layout{display:grid;grid-template-columns:200px minmax(0,1fr) 340px;gap:0;min-height:calc(100vh - 60px)}
+.side{border-right:1px solid var(--line);padding:14px 10px;background:#11151a}
+.side button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:10px 12px;margin-bottom:4px;
+  border:1px solid transparent;border-radius:8px;background:none;color:var(--muted);cursor:pointer}
+.side button:hover{background:var(--panel);color:var(--text)}
+.side button.on{background:var(--panel2);border-color:var(--line2);color:var(--text)}
+.side button.on .ic{color:var(--accent)}
+.side .ic{width:18px;text-align:center;font-size:15px}
+.side .sep{height:1px;background:var(--line);margin:10px 6px}
+.side .tag{margin-left:auto;font-size:10px;padding:1px 6px;border-radius:5px;background:#2a2316;color:var(--accent)}
+main{padding:18px 20px 40px;min-width:0}
+.tab{display:none}
+.tab.on{display:block}
+.tabhead{display:flex;align-items:baseline;gap:14px;margin-bottom:14px}
+.tabhead h1{margin:0;font-size:20px;font-weight:650}
+.tabhead p{margin:0;color:var(--muted)}
+
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:14px}
+.grid2{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px}
+.card h3{margin:0 0 12px;font-size:12px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:var(--muted);
+  display:flex;align-items:center;gap:8px}
+.card h3 .r{margin-left:auto;text-transform:none;letter-spacing:0;font-weight:500}
+.note{font-size:12.5px;color:var(--muted);background:#12171c;border:1px dashed var(--line2);border-radius:8px;padding:8px 10px;margin-top:10px}
+.note b{color:var(--text)}
+.warnbox{border:1px solid #5a3f17;background:#221a0d;color:#f4c77d;border-radius:8px;padding:10px 12px;font-size:13px;margin-bottom:14px}
+.errbox{border:1px solid #5a1d1d;background:#241010;color:#ff9b9b;border-radius:8px;padding:8px 12px;font-size:13px;margin-top:10px}
+
+/* ---------- buttons ---------- */
+.btn{border:1px solid var(--line2);background:var(--panel2);border-radius:8px;padding:8px 14px;cursor:pointer;color:var(--text);
+  display:inline-flex;align-items:center;gap:7px;justify-content:center;user-select:none}
+.btn:hover{border-color:#4a5866;background:#212934}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:#1a1206;font-weight:650}
+.btn.pri:hover{background:var(--accent2)}
+.btn.go{background:#17392a;border-color:#22624a;color:#8ff0c3}
+.btn.go:hover{background:#1c4733}
+.btn.stop{background:#3a1717;border-color:#6b2626;color:#ffb0b0}
+.btn.sm{padding:5px 9px;font-size:12.5px}
+.btn.ghost{background:none}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.row+.row{margin-top:10px}
+.spacer{flex:1}
+
+/* ---------- d-pad ---------- */
+.pad{display:grid;grid-template-columns:repeat(3,92px);grid-template-rows:repeat(3,72px);gap:10px;justify-content:center;margin:8px 0 14px}
+.pad .btn{flex-direction:column;gap:2px;font-size:12px;border-radius:12px;touch-action:none}
+.pad .btn .g{font-size:22px;line-height:1}
+.pad .btn kbd{font-size:10px;color:var(--dim)}
+.pad .btn.act{background:var(--accent);color:#1a1206;border-color:var(--accent)}
+.pad .btn.act kbd{color:#5a3d0b}
+.pad .btn.st{background:#3a1717;border-color:#6b2626;color:#ffb0b0}
+.seg{display:inline-flex;border:1px solid var(--line2);border-radius:8px;overflow:hidden}
+.seg button{border:0;background:var(--panel2);padding:7px 12px;cursor:pointer;color:var(--muted)}
+.seg button.on{background:#2b3540;color:var(--text)}
+input[type=number],input[type=text],select{background:#0f1317;border:1px solid var(--line2);color:var(--text);border-radius:7px;
+  padding:6px 8px;font:13px var(--mono);outline:none}
+input[type=number]:focus,select:focus{border-color:var(--accent)}
+input[type=number]{width:84px}
+input[type=range]{accent-color:var(--accent);width:100%}
+
+/* ---------- param rows ---------- */
+.prow{display:grid;grid-template-columns:minmax(95px,1fr) minmax(130px,1.3fr) 46px;gap:8px;align-items:center;padding:6px 0;
+  border-bottom:1px solid #1e252d}
+.prow:last-child{border-bottom:0}
+.prow label{font-size:13px;color:#c3ccd5}
+.prow label .u{color:var(--dim);font-size:11px;margin-left:4px}
+.prow label[title]{cursor:help;text-decoration:underline dotted #4b5866;text-underline-offset:3px}
+.ctl{display:flex;align-items:center;gap:8px;min-width:0}
+.ctl input[type=range]{flex:1;min-width:50px}
+.ctl input[type=number]{width:70px;flex:none}
+.rb{font:11px var(--mono);text-align:right;color:var(--dim)}
+.rb.eq{color:var(--ok)}
+.rb.ne{color:var(--warn);font-weight:700}
+.prow.chg label{color:var(--accent2)}
+.sw{position:relative;width:42px;height:22px;flex:none}
+.sw input{opacity:0;width:0;height:0}
+.sw span{position:absolute;inset:0;border-radius:22px;background:#2a333d;border:1px solid var(--line2);cursor:pointer;transition:.15s}
+.sw span:before{content:"";position:absolute;width:16px;height:16px;left:2px;top:2px;border-radius:50%;background:#8a96a3;transition:.15s}
+.sw input:checked+span{background:#5a3f12;border-color:var(--accent)}
+.sw input:checked+span:before{transform:translateX(20px);background:var(--accent)}
+.legend{font-size:11.5px;color:var(--dim);margin-top:8px}
+
+/* ---------- wheels table ---------- */
+table.tb{width:100%;border-collapse:collapse}
+.tb th{font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);text-align:left;padding:6px 6px;border-bottom:1px solid var(--line)}
+.tb td{padding:7px 6px;border-bottom:1px solid #1e252d;vertical-align:middle}
+.tb tr:last-child td{border-bottom:0}
+.wname{font-weight:700;font-family:var(--mono);color:var(--accent2)}
+
+/* ---------- live aside ---------- */
+.live{border-left:1px solid var(--line);background:#11151a;padding:14px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.live .card{padding:12px 14px}
+.ir{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.ir div{border:1px solid var(--line2);border-radius:7px;padding:8px 0 6px;text-align:center;font:11px var(--mono);color:var(--muted);background:#e9edf1;color:#5b6772}
+.ir div b{display:block;font-size:15px;color:#2d3742}
+.ir div.on{background:#0b0d10;border-color:var(--accent);color:var(--accent)}
+.ir div.on b{color:var(--accent2)}
+.ir.big div{padding:18px 0 12px}
+.ir.big div b{font-size:22px}
+.ir.off div{opacity:.35}
+.dist{display:flex;align-items:baseline;gap:6px}
+.dist b{font:700 30px var(--mono)}
+.bar{height:8px;border-radius:5px;background:#222a33;overflow:hidden;margin-top:6px;position:relative}
+.bar i{display:block;height:100%;background:var(--ok);width:0;transition:width .2s}
+.bar u{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--err)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:12.5px}
+.kv span{color:var(--muted)}
+.kv b{font:600 12.5px var(--mono);text-align:right}
+.log{flex:1;min-height:220px;display:flex;flex-direction:column}
+.logbody{flex:1;overflow:auto;font:11.5px/1.5 var(--mono);background:#0c0f12;border:1px solid var(--line);border-radius:8px;padding:6px 8px;max-height:46vh}
+.logbody div{white-space:pre-wrap;word-break:break-word}
+.logbody .t{color:var(--dim)}
+.logbody .o{display:inline-block;min-width:44px;font-weight:700}
+.logbody .robot{color:var(--info)}
+.logbody .panel{color:var(--accent)}
+.logbody .brazo{color:#c792ea}
+.logbody .err{color:var(--err)}
+
+canvas{display:block;width:100%;background:#0c0f12;border:1px solid var(--line);border-radius:8px}
+.kbdhint{font-size:12px;color:var(--muted);text-align:center}
+.kbdhint kbd,.note kbd{font:11px var(--mono);border:1px solid var(--line2);border-bottom-width:2px;border-radius:4px;padding:0 5px;color:var(--text);background:#1a2027}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#232c36;border:1px solid var(--line2);padding:9px 16px;
+  border-radius:8px;opacity:0;transition:.2s;pointer-events:none;z-index:50}
+.toast.on{opacity:1}
+.toast.bad{border-color:#6b2626;background:#2a1414}
+.statline{display:flex;gap:16px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);margin-bottom:12px}
+.statline b{color:var(--text);font-family:var(--mono);font-weight:600}
+@media (max-width:1250px){.layout{grid-template-columns:180px minmax(0,1fr)}.live{grid-column:1/-1;border-left:0;border-top:1px solid var(--line)}.grid2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand"><div class="logo">R</div><div><b>RASTROJERO</b><small>Panel de pruebas y calibración</small></div></div>
+  <div class="chips">
+    <span class="chip" id="chipBroker"><i></i>Broker</span>
+    <span class="chip" id="chipRobot"><i></i>Robot <em id="robotEdad"></em></span>
+    <span class="chip modo mono" id="chipModo">—</span>
+    <span class="chip mono" id="chipRssi">— dBm</span>
+    <span class="chip" id="chipBrazo"><i></i>Brazo <em id="brazoEdad"></em></span>
+  </div>
+  <div class="savebox" id="saveBox"><span id="saveTxt">—</span><button class="btn sm" id="btnGuardarTop" title="Ctrl+S">Guardar</button></div>
+  <button class="estop" id="btnStop" title="Frena todo (tecla Espacio)">STOP<small>ESPACIO</small></button>
+</header>
+
+<div class="layout">
+  <nav class="side" id="nav">
+    <button data-tab="traccion" class="on"><span class="ic">✥</span>Tracción</button>
+    <button data-tab="ruedas"><span class="ic">◎</span>Ruedas</button>
+    <button data-tab="linea"><span class="ic">┃</span>Línea simple</button>
+    <button data-tab="lineaobj"><span class="ic">⇢</span>Línea + objetos</button>
+    <button data-tab="sensado"><span class="ic">◠</span>Sensado</button>
+    <button data-tab="vision"><span class="ic">◉</span>Brazo y visión</button>
+    <div class="sep"></div>
+    <button data-tab="params"><span class="ic">≡</span>Parámetros</button>
+  </nav>
+
+  <main>
+    <!-- ================= TRACCIÓN ================= -->
+    <section class="tab on" id="tab-traccion">
+      <div class="tabhead"><h1>Tracción</h1><p>Adelante, atrás, giro en el lugar y movimiento lateral.</p></div>
+      <div class="grid2">
+        <div class="card">
+          <h3>Control <span class="r"><span class="seg" id="segMov"><button data-v="hold" class="on">Mantener</button><button data-v="pulso">Pulso</button></span></span></h3>
+          <div class="row" id="pulsoRow" style="display:none;justify-content:center">
+            <span class="muted">Duración del pulso</span><input type="number" id="pulsoMs" value="1000" min="50" max="10000" step="50"> ms
+          </div>
+          <div class="pad" id="pad">
+            <button class="btn" data-dir="giro_izq"><span class="g">↺</span>Girar izq<kbd>A</kbd></button>
+            <button class="btn" data-dir="adelante"><span class="g">▲</span>Adelante<kbd>W</kbd></button>
+            <button class="btn" data-dir="giro_der"><span class="g">↻</span>Girar der<kbd>D</kbd></button>
+            <button class="btn" data-dir="lat_izq"><span class="g">◀</span>Lateral izq<kbd>Q</kbd></button>
+            <button class="btn st" id="padStop"><span class="g">■</span>Stop<kbd>Espacio</kbd></button>
+            <button class="btn" data-dir="lat_der"><span class="g">▶</span>Lateral der<kbd>E</kbd></button>
+            <div></div>
+            <button class="btn" data-dir="atras"><span class="g">▼</span>Atrás<kbd>S</kbd></button>
+            <div></div>
+          </div>
+          <div class="kbdhint" id="movHint">Mantené presionado el botón o la tecla. Al soltar frena; si se corta la conexión frena solo (failsafe).</div>
+          <div class="note"><b>Calibrar:</b> usá <b>Pulso</b> (ej. 2000 ms) y mirá si el carro deriva. Ajustá el PWM de la rueda que se queda atrás. Los cambios se aplican en vivo; al final <b>Guardar</b> y exportá el <span class="mono">.h</span> en <i>Parámetros</i>.</div>
+        </div>
+        <div id="trac-params-a"></div>
+      </div>
+      <div class="grid" id="trac-params-b" style="margin-top:14px"></div>
+    </section>
+
+    <!-- ================= RUEDAS ================= -->
+    <section class="tab" id="tab-ruedas">
+      <div class="tabhead"><h1>Ruedas</h1><p>Mapeo de canales, sentido y prueba individual.</p></div>
+      <div class="grid2">
+        <div class="card">
+          <h3>Prueba por rueda física</h3>
+          <div class="row">
+            <span class="muted">PWM</span><input type="range" id="wPwm" min="0" max="255" value="150" style="width:140px"><input type="number" id="wPwmN" min="0" max="255" value="150">
+            <span class="muted">Duración</span><input type="number" id="wMs" value="1500" min="100" max="10000" step="100"> ms
+            <label class="row" style="gap:6px"><span class="sw"><input type="checkbox" id="wKick" checked><span></span></span><span class="muted">Impulso</span></label>
+          </div>
+          <table class="tb" style="margin-top:10px">
+            <thead><tr><th>Rueda</th><th>Canal</th><th>Invertir</th><th>Probar</th><th>Robot</th></tr></thead>
+            <tbody id="wheelRows"></tbody>
+          </table>
+          <div class="errbox" id="dupWarn" style="display:none"></div>
+          <div class="note">▲ tiene que mover la rueda <b>hacia adelante</b>. Si gira al revés, activá <b>Invertir</b>. Si se mueve otra rueda, corregí el <b>Canal</b> (usá la prueba de canal crudo para identificarla).</div>
+        </div>
+        <div class="card">
+          <h3>Prueba de canal crudo <span class="r muted">sin mapeo ni inversión</span></h3>
+          <table class="tb">
+            <thead><tr><th>Canal</th><th>Salida</th><th>Probar</th></tr></thead>
+            <tbody id="chanRows"></tbody>
+          </table>
+          <div class="note">Usalo para descubrir qué rueda está conectada a cada canal. Anotá cuál se mueve y cargalo en la tabla de la izquierda.</div>
+          <svg viewBox="0 0 220 210" style="width:100%;max-width:260px;display:block;margin:14px auto 0">
+            <rect x="60" y="30" width="100" height="150" rx="10" fill="#1b2129" stroke="#33404c"/>
+            <path d="M110 12 l10 14 h-20z" fill="#f2a93b"/><text x="110" y="9" fill="#8694a3" font-size="9" text-anchor="middle">FRENTE</text>
+            <g font-family="monospace" font-size="12" font-weight="700" fill="#ffcf7a" text-anchor="middle">
+              <rect x="30" y="40" width="24" height="44" rx="4" fill="#27313b"/><text x="42" y="104">DI</text>
+              <rect x="166" y="40" width="24" height="44" rx="4" fill="#27313b"/><text x="178" y="104">DD</text>
+              <rect x="30" y="126" width="24" height="44" rx="4" fill="#27313b"/><text x="42" y="190">TI</text>
+              <rect x="166" y="126" width="24" height="44" rx="4" fill="#27313b"/><text x="178" y="190">TD</text>
+            </g>
+          </svg>
+        </div>
+      </div>
+      <div class="grid" id="ruedas-params" style="margin-top:14px"></div>
+    </section>
+
+    <!-- ================= LÍNEA SIMPLE ================= -->
+    <section class="tab" id="tab-linea">
+      <div class="tabhead"><h1>Seguimiento de línea simple</h1><p>Todo de a pulsos. La sigue solo el sensor del centro: avanza con 010; si marca un lateral, gira al lado contrario hasta que marque solo el centro. Si quedan los 3 en blanco: retrocede un toque y gira buscándola (derecha primero) sensando mientras gira; apenas un pin marca, corta el giro y actúa. Se detiene en la marca (111) o al agotar el timeout.</p></div>
+      <div class="grid2">
+        <div class="card">
+          <h3>Control</h3>
+          <div class="row"><button class="btn go" data-cmd='{"c":"linea"}'>▶ Iniciar</button><button class="btn stop" data-stop>■ Detener</button><span class="spacer"></span><span class="muted">Estado</span> <b class="mono" data-live="m">—</b></div>
+          <div class="ir big irlive" style="margin-top:14px"></div>
+          <div class="row" style="margin-top:12px;justify-content:space-between"><span class="muted">Decisión</span><b class="mono" data-live="dec" style="font-size:18px;color:var(--accent2)">—</b></div>
+          <div class="note">Probá primero con el carro levantado o en la mano: tapá cada sensor y verificá que la posición coincida (izq a la izquierda). Si está espejado, activá <b>Espejar sensores</b>. Si negro y blanco están al revés, cambiá <b>Nivel que significa negro</b>.</div>
+        </div>
+        <div id="linea-params-ir"></div>
+      </div>
+      <div class="grid" id="linea-params" style="margin-top:14px"></div>
+    </section>
+
+    <!-- ================= LÍNEA + OBJETOS ================= -->
+    <section class="tab" id="tab-lineaobj">
+      <div class="tabhead"><h1>Línea + objetos</h1><p>Sigue la línea, detecta obstáculos (ultrasonido) y se detiene en las marcas a pedir QR.</p></div>
+      <div class="grid2">
+        <div class="card">
+          <h3>Control</h3>
+          <div class="row"><button class="btn go" data-cmd='{"c":"linea_obj"}'>▶ Iniciar</button><button class="btn stop" data-stop>■ Detener</button>
+            <button class="btn" data-cmd='{"c":"continuar"}' title="Sale de la marca sin esperar">⏭ Continuar</button></div>
+          <div class="row"><span class="muted">Simular QR:</span><button class="btn sm" data-qr="posicion_correcta">✓ Posición correcta</button><button class="btn sm" data-qr="posicion_incorrecta">✗ Incorrecta</button></div>
+          <div class="kv" style="margin-top:14px">
+            <span>Modo</span><b data-live="m">—</b>
+            <span>Sub-estado</span><b data-live="s">—</b>
+            <span>Decisión</span><b data-live="dec">—</b>
+            <span>Distancia frente</span><b data-live="d">—</b>
+          </div>
+          <div class="ir irlive" style="margin-top:12px"></div>
+          <div class="note">El esquive va siempre <b>por la izquierda</b>. Con mecanum conviene el esquive <b>lateral</b>: se corre, avanza y vuelve sobre la línea sin perder la orientación.</div>
+        </div>
+        <div id="obj-params-a"></div>
+      </div>
+      <div class="note" style="margin-top:14px">Los parámetros de seguimiento (pulsos, velocidades, IR) son los mismos de la pestaña <b>Línea simple</b>.</div>
+    </section>
+
+    <!-- ================= SENSADO ================= -->
+    <section class="tab" id="tab-sensado">
+      <div class="tabhead"><h1>Sensado de objetos</h1><p>El carro queda quieto; el servo barre el HC-SR04.</p></div>
+      <div class="grid2">
+        <div class="card">
+          <h3>Radar <span class="r"><span class="seg" id="segEscala"><button data-v="50">50 cm</button><button data-v="100" class="on">100 cm</button><button data-v="200">200 cm</button></span></span></h3>
+          <canvas id="radar" width="640" height="360"></canvas>
+          <div class="legend">Arriba = frente del carro (servo en "centro"). Rojo: más cerca que la distancia de obstáculo.</div>
+        </div>
+        <div class="card">
+          <h3>Control</h3>
+          <div class="row"><button class="btn go" id="btnBarrido">▶ Barrido continuo</button><button class="btn" id="btnUno">Una pasada</button><button class="btn stop" data-stop>■ Detener</button></div>
+          <div class="row"><button class="btn" id="btnFijo">Medir fijo en</button><input type="number" id="angFijo" value="20" min="0" max="180"> °</div>
+          <div class="row" style="margin-top:16px"><span class="muted">Mover servo a</span><input type="range" id="svSlider" min="0" max="180" value="20" style="flex:1"><input type="number" id="svNum" min="0" max="180" value="20"><button class="btn" id="btnServo">Ir</button></div>
+          <div class="warnbox" style="margin-top:12px">Si el servo <b>zumba o empuja contra un tope</b>, ese ángulo está prohibido: tocá STOP y achicá los límites. Después de cada movimiento el servo queda sin pulso (flojo).</div>
+          <div class="kv"><span>Ángulo servo</span><b data-live="sv">—</b><span>Distancia</span><b data-live="d">—</b></div>
+        </div>
+      </div>
+      <div class="grid" id="sens-params" style="margin-top:14px"></div>
+    </section>
+
+    <!-- ================= BRAZO ================= -->
+    
+
+    <!-- ================= PARÁMETROS ================= -->
+    <section class="tab" id="tab-vision">
+      <div class="tabhead"><h1>Brazo y visión</h1><p>Cámara del celular (Chrome en <span class="mono">/cam</span>) + ESP32 del brazo (NEMA + A4988, encoder AS5600, 3 servos). La calibración de la cámara se guarda en <span class="mono">vision_calib.json</span>.</p></div>
+      <div class="statline"><span>Cámara: <b id="vCam">—</b></span><span>Calibración: <b id="vCal">—</b></span><span>Modo del clic: <b id="vModoTxt">apuntar</b></span>
+        <span>Brazo: <b id="bOnline">—</b></span>
+        <span>NEMA: <b id="bMot">—</b></span>
+        <span>Servos: <b id="bSv">—</b></span>
+        <span>Encoder: <b id="bMag">—</b></span>
+        <span>Tarea: <b id="bTarea">—</b></span>
+        <span>Último evento: <b id="brazoEstado">—</b></span>
+      </div>
+      <div style="display:grid;grid-template-columns:minmax(0,1.55fr) minmax(300px,1fr);gap:14px">
+        <div class="card">
+          <h3>Imagen <span class="r"><label class="row" style="gap:6px"><input type="radio" name="vModo" value="apuntar" checked><span class="muted">Apuntar</span></label>
+            <label class="row" style="gap:6px"><input type="radio" name="vModo" value="calib"><span class="muted">Calibrar</span></label>
+            <label class="row" style="gap:6px"><input type="radio" name="vModo" value="color"><span class="muted">Detectar por color</span></label></span></h3>
+          <img id="visImg" alt="video de la cámara" style="width:100%;border-radius:8px;background:#0e1115;cursor:crosshair;display:block;min-height:200px">
+          <div class="row" style="margin-top:8px"><span class="muted">URL</span><input type="text" id="vUrl" style="flex:1" placeholder="celular  (o http://IP:8080/video de IP Webcam)"><button class="btn sm" id="vUrlGo">Conectar</button></div>
+          <div class="note"><b>Con el celular (recomendado):</b> en el Chrome del teléfono abrí <span class="mono" id="vCamUrl">http://IP-DE-LA-PC:5000/cam</span>. Apenas lleguen cuadros, la URL de acá pasa sola a <span class="mono">celular</span>. Misma red WiFi, celular cargando y con la rotación automática apagada (si la imagen gira, la calibración deja de valer).<br><b>Con IP Webcam:</b> poné la dirección con <span class="mono">/video</span> al final, por ejemplo <span class="mono">http://192.168.1.55:8080/video</span>.</div>
+        </div>
+        <div class="card">
+          <h3>Acciones <span class="r muted">brazo + cámara</span></h3>
+          <div class="row"><button class="btn go" id="bMotOn">Habilitar NEMA</button><button class="btn stop" id="bMotOff">Deshabilitar NEMA</button></div>
+          <div class="row"><button class="btn go" id="bSvOn">Energizar servos</button><button class="btn stop" id="bSvOff">Soltar servos</button></div>
+          <div class="row"><button class="btn" id="btnGripAbrir">Abrir pinza</button><button class="btn" id="btnGripCerrar">Cerrar pinza</button><button class="btn" id="btnBrazoHome">Home</button></div>
+          <div class="row" style="margin-top:10px;border-top:1px solid var(--line);padding-top:10px"><button class="btn pri" id="vRedetectar">Detectar caja</button><button class="btn" id="vEnfocar" title="El celular enfoca una vez y deja el enfoque fijo ahí">Enfocar cámara</button><button class="btn go" id="vAgarrar">Agarrar acá</button><button class="btn stop" id="vForzar" style="display:none" title="Agarra el centro de la caja aunque el cálculo diga que no se puede">⚠ Agarrar igual</button></div>
+          <div id="vObj" class="note" style="margin-top:0">Hacé clic en la imagen (modo <b>Apuntar</b>) o sobre el objeto (modo <b>Detectar por color</b>).</div>
+          <div class="row"><button class="btn sm" id="vACart">Copiar punto a Cartesiano</button></div>
+          <div class="row" style="flex-wrap:wrap;gap:8px"><span class="muted">Caja</span>
+            <select id="vCajaSel" title="Perfil de caja (medidas + color)"></select><button class="btn sm" id="vCajaNueva" title="Nueva caja con las medidas cargadas">+</button>
+            <span class="muted" id="vCajaColor"></span>
+          </div>
+          <div class="row" style="flex-wrap:wrap;gap:8px"><span class="muted">Medidas (mm)</span>
+            <input type="number" id="vCL" title="largo" style="width:58px"><input type="number" id="vCW" title="ancho" style="width:58px"><input type="number" id="vCH" title="alto menor" style="width:58px">
+            <span class="muted">Pinza abre</span><input type="number" id="vAp" style="width:58px"><span class="muted">Tol °</span><input type="number" id="vTol" style="width:50px">
+            <span class="muted" title="Ajuste de la altura a la que baja para agarrar la caja (negativo = más abajo)">Ajuste Z</span><input type="number" id="vDz" style="width:50px">
+            <span class="muted" title="Cuántos mm menos que el ancho de la caja cierra la pinza (más = aprieta más)">Apriete mm</span><input type="number" id="vApr" style="width:50px">
+            <button class="btn sm" id="vCajaG">Guardar</button></div>
+          <div class="note">La primera vez elegí <b>Detectar por color</b> arriba de la imagen y hacé clic sobre la caja (guarda el color). Después alcanza con <b>Detectar caja</b>. En el video: violeta = huella de la caja, rojo = borde donde apoya, naranja = dedos. <b>Agarrar igual</b> aparece cuando el cálculo dice que no se puede: agarra el centro de la caja igual (la misión automática nunca lo hace).</div>
+        </div>
+      </div>
+      <div class="grid2" style="margin-top:14px">
+        <div class="card">
+          <h3>3 · Cartesiano <span class="r muted">mm · origen: cero de Z, bajo el eje del NEMA</span></h3>
+          <div class="row"><span class="muted">X</span><input type="number" id="bx" value="200"><span class="muted">Y</span><input type="number" id="by" value="0"><span class="muted">Z</span><input type="number" id="bz" value="200"><button class="btn sm ghost" id="btnIkDesdeSliders" title="Copia la punta que se ve en el dibujo">← punta actual</button></div>
+          <div class="row"><button class="btn" id="btnIk">Calcular (solo panel)</button><button class="btn pri" id="btnIkEnviar">Enviar al brazo</button><span class="spacer"></span>
+            <label class="row" style="gap:6px" title="Sin tildar: si la base tiene que girar, sube a home, gira con el brazo vertical y baja. Tildado: va en línea directa (cuidado con la carrocería)."><input type="checkbox" id="bDirecto"><span class="muted">Directo (sin pasar por home)</span></label></div>
+          <div id="ikMsg" class="note" style="display:none"></div>
+          <div class="note">X = dirección de la base en 0°, Y = base a +90° (antihorario visto de arriba), Z = altura desde el cero de Z (hoy: la superficie de las tarimas). <b>Enviar</b> manda X,Y,Z y la cinemática la resuelve el ESP32 con sus parámetros (el resultado aparece en Eventos). Si la base tiene que girar, el brazo <b>sube a home, gira vertical y baja</b> (trayectoria segura); si no gira, va directo con base, hombro y codo coordinados.</div>
+        </div>
+        <div class="card">
+          <h3>4 · Tareas <span class="r muted">secuencias completas, con trayectoria segura</span></h3>
+          <div class="row"><button class="btn pri" id="bAgarrar">Agarrar en X, Y, Z</button><span class="muted" style="font-size:12px">usa los valores de "3 · Cartesiano" (o los de Visión)</span></div>
+          <div class="row"><span class="muted">Caja</span><select id="bCajaN"><option value="1">1</option><option value="2">2</option><option value="3">3</option></select>
+            <button class="btn" id="bDejar">Dejar en caja</button><button class="btn" id="bTomarCaja">Tomar de la caja</button></div>
+          <div class="note"><b>Agarrar</b>: abre → va encima del punto (Z + altura de aproximación) → baja → cierra → sube → home.<br>
+            <b>Dejar en caja</b>: aproximación de la caja → baja al punto → abre → sube → home. <b>Tomar de la caja</b> es lo mismo pero cerrando.<br>
+            Antes de moverse se verifican todos los puntos con la cinemática: si alguno no entra, no se mueve nada. STOP o cualquier otro comando la cancela. Las posiciones de caja se ajustan abajo en <i>Brazo · tareas y posiciones de caja</i>.</div>
+        </div>
+      </div>
+      <div class="grid2" style="margin-top:14px">
+        <div class="card">
+          <h3>2 · Servos y ángulos <span class="r"><label class="row" style="gap:6px"><span class="sw"><input type="checkbox" id="brazoVivo"><span></span></span><span class="muted">Envío en vivo</span></label></span></h3>
+                    <div id="brazoSliders"></div>
+          <div class="row" style="margin-top:12px"><button class="btn pri" id="btnBrazoEnviar">Enviar ángulos</button></div>
+          <div class="row"><button class="btn sm" id="bHomCero" title="Toma el valor actual del slider del hombro como br_hom_cero">Hombro horizontal = actual</button><button class="btn sm" id="bCodoCero" title="Toma el valor actual del slider del codo como br_codo_cero">Codo recto = actual</button></div>
+          <div class="note">Calibrar ceros: mové el hombro hasta que el <b>eslabón 1 quede horizontal</b> → "Hombro horizontal = actual". Mové el codo hasta que el <b>eslabón 2 quede en línea con el 1</b> → "Codo recto = actual". Después subí el hombro: si la punta del dibujo baja, activá <span class="mono">Hombro: invertir</span> (lo mismo con el codo).</div>
+        </div>
+        <div class="card">
+          <h3>Vista lateral + superior <span class="r muted mono" id="alcance"></span></h3>
+          <canvas id="armCanvas" width="640" height="440"></canvas>
+          <div class="legend">Lateral: plano del brazo (r = distancia horizontal al eje del NEMA). Arriba a la derecha, vista superior: <span style="color:var(--accent)">naranja</span> = slider de la base, <span style="color:var(--ok)">verde</span> = encoder. Se dibuja con los sliders y la geometría de abajo.</div>
+        </div>
+      </div>
+      <div class="grid2" style="margin-top:14px">
+        <div class="card">
+          <h3>1 · NEMA + encoder <span class="r muted">calibración de la base</span></h3>
+          <div class="kv" style="margin-bottom:12px">
+            <span>Ángulo según el encoder</span><b id="bEnc">—</b>
+            <span>Ángulo según los pasos (actual → objetivo)</span><b id="bPasosDeg">—</b>
+            <span>Diferencia encoder − pasos</span><b id="bDif">—</b>
+            <span>Pasos (actual / objetivo)</span><b id="bPasos">—</b>
+            <span>Raw AS5600 · AGC</span><b id="bRaw">—</b>
+          </div>
+          <div class="row"><label class="row" style="gap:6px"><input type="checkbox" id="bLibre"><span class="muted">Ignorar límites (solo calibración)</span></label></div>
+          <div class="row"><span class="muted" style="width:44px">Jog</span>
+            <button class="btn sm" data-jog="-10">−10°</button><button class="btn sm" data-jog="-5">−5°</button><button class="btn sm" data-jog="-1">−1°</button><button class="btn sm" data-jog="-0.5">−0,5°</button>
+            <button class="btn sm" data-jog="0.5">+0,5°</button><button class="btn sm" data-jog="1">+1°</button><button class="btn sm" data-jog="5">+5°</button><button class="btn sm" data-jog="10">+10°</button></div>
+          <div class="row"><span class="muted" style="width:44px">Ir a</span><input type="number" id="bAbs" value="0" step="0.5"><span class="muted">°</span><button class="btn sm" id="bIrAbs">Ir</button><button class="btn sm" id="bIrCero">Ir a 0°</button></div>
+          <div class="row"><span class="muted" style="width:44px">Pasos</span><input type="number" id="bNPasos" value="200" style="width:70px"><button class="btn sm" data-pasos="-1">−</button><button class="btn sm" data-pasos="1">+</button><span class="muted" style="font-size:12px">crudos, sin límites ni corrección</span></div>
+          <div class="row"><button class="btn" id="bCero">⌖ Fijar cero del encoder acá</button><button class="btn" id="bSync">⟳ Sincronizar pasos con encoder</button></div>
+          <div class="row"><span class="muted">Prueba</span><input type="number" id="bPrueba" value="90" style="width:70px"><span class="muted">°</span><button class="btn pri" id="bPruebaGo">Girar y comparar con el encoder</button></div>
+          <div class="note"><b>Orden de calibración</b> (con la Vref ya en 0,80 V):<br>
+            1. <b>Habilitar NEMA</b> y <b>Jog +10°</b>: tiene que girar <b>antihorario visto desde arriba</b>. Si no → <span class="mono">Invertir sentido del NEMA</span>.<br>
+            2. <b>Prueba 90°</b> con "Ignorar límites": mirá el resultado en Eventos. "Al revés" → <span class="mono">Invertir sentido del encoder</span>. Relación ≠ 1 → revisar MS1/MS2/MS3.<br>
+            3. Con jog, llevá el brazo a la dirección que va a ser <b>0°</b> (sugerido: mirando al costado del acompañante, donde se agarran los objetos) y <b>Fijar cero</b>.<br>
+            4. Ajustá <span class="mono">Base mínimo/máximo</span> para no cortar cables. <b>Guardar</b> y exportar <span class="mono">config_brazo.h</span>.</div>
+        </div>
+        <div class="card">
+          <h3>Calibración <span class="r muted">píxel → mm sobre la tarima</span></h3>
+          <div class="note" style="margin-top:0"><b>Cómo:</b> 1) En <i>Brazo → 3 · Cartesiano</i> mandá la pinza a un punto sobre la tarima, por ejemplo (0, −140, 5), y marcá el piso justo debajo del centro de la pinza. 2) Sacá el brazo de la vista (Home). 3) Acá, con el modo <b>Calibrar</b>, cargá X, Y y hacé clic sobre la marca en la imagen. Repetí con 4 a 6 puntos repartidos y tocá <b>Calcular</b>.</div>
+          <div class="row"><span class="muted">X</span><input type="number" id="vPx" value="0" style="width:80px"><span class="muted">Y</span><input type="number" id="vPy" value="-140" style="width:80px">
+            <button class="btn sm ghost" id="vDesdeCart" title="Copia X, Y de 3 · Cartesiano">← de Cartesiano</button></div>
+          <div id="vPuntos" class="mono" style="font-size:12px;margin:8px 0"></div>
+          <div class="row"><label class="row" style="gap:6px"><input type="checkbox" id="vLinea"><span class="muted"><b>Modo línea</b>: 3 puntos sobre una recta (X fija, el carro centra el objeto)</span></label></div>
+          <div class="row"><button class="btn pri" id="vCalc">Calcular</button><button class="btn stop" id="vBorrarTodo">Borrar puntos</button></div>
+          <div class="row" style="margin-top:6px"><label class="row" style="gap:6px"><input type="checkbox" id="vYfijaOn"><span class="muted">Y fija (tarima a distancia fija del carro)</span></label><input type="number" id="vYfija" value="-140" style="width:80px"><span class="muted">mm</span></div>
+          <div class="row"><span class="muted">Z de agarre</span><input type="number" id="vZ" value="20" style="width:80px"><span class="muted">mm sobre la tarima</span><button class="btn sm" id="vGuardarCfg">Guardar</button></div>
+          <div id="vCalMsg" class="note" style="display:none"></div>
+        </div>
+      </div>
+      <div class="grid2" style="margin-top:14px">
+        <div class="card">
+          <h3>QR <span class="r muted">lo lee el server</span></h3>
+          <div class="row"><span class="muted">Último leído</span><b class="mono" id="vQr">—</b></div>
+          <div class="row"><label class="row" style="gap:6px"><input type="checkbox" id="vQrAuto"><span class="muted">Responder solo al robot cuando pide QR</span></label></div>
+          <div class="row"><span class="muted">Texto esperado</span><input type="text" id="vQrEsp" style="flex:1" placeholder="vacío = cualquier QR es posición correcta"><button class="btn sm" id="vQrGuardar">Guardar</button></div>
+          <div class="note">Cuando el robot se para en una marca y pide QR, el server busca un QR en la imagen durante <i>qr_timeout</i>. Si lo lee, contesta <span class="mono">posicion_correcta</span> (o <span class="mono">posicion_incorrecta</span> si no coincide con el esperado).</div>
+        </div>
+        <div class="card">
+        <h3>Misión <span class="r muted">una caja por posición → caja del carro</span></h3>
+        <div class="row"><button class="btn pri" id="mIniciar">▶ Iniciar misión</button><button class="btn" id="mAbortar">■ Abortar</button>
+          <span class="muted">Fase</span><b id="mFase">—</b></div>
+        <div class="row"><span class="muted" id="mDet"></span></div>
+        <div class="note">Para cada posición: línea hasta la marca → QR (tiene que ser el de esa posición) → avanza de a pulsos hasta tener la caja entera a la vista y al alcance → agarra → la deja en la caja del carro. Al final, línea hasta la marca final. Si el cálculo dice que no se puede agarrar, se frena y avisa (nunca usa “Agarrar igual”). Antes: brazo con servos energizados y NEMA habilitado, color de la caja elegido y Texto esperado del QR cargado. STOP aborta todo.</div>
+        <div class="row" style="flex-wrap:wrap;gap:10px">
+          <label class="row" style="gap:4px"><span class="muted">Posiciones (QR, en orden)</span><input type="text" id="m_posiciones" style="width:140px" placeholder="POS1,POS2"></label>
+          <label class="row" style="gap:4px" title="Qué caja hay en cada posición (nombres de la lista de cajas), en el mismo orden. Vacío = la caja elegida en Imagen."><span class="muted">Cajas (en orden)</span><input type="text" id="m_cajas_pos" style="width:160px" placeholder="amarilla,gotas"></label>
+          <label class="row" style="gap:4px"><input type="checkbox" id="m_dejar"><span class="muted">Dejar en la caja del carro</span></label>
+          <label class="row" style="gap:4px"><span class="muted">n°</span><input type="number" id="m_caja_n" min="1" max="3" style="width:50px"></label>
+          <label class="row" style="gap:4px" title="Antes de buscar la caja en cada posición enfoca la cámara (unos 10 s). El resto del recorrido el enfoque queda fijo."><input type="checkbox" id="m_enfocar_caja"><span class="muted">Enfocar al llegar a la tarima</span></label>
+          <label class="row" style="gap:4px" title="Al acercarse a la caja avanza siguiendo la línea, a la velocidad de línea (necesita el firmware del carro con linea_ms)"><input type="checkbox" id="m_avance_linea"><span class="muted">Acercarse siguiendo la línea</span></label>
+        </div>
+        <div class="row" style="flex-wrap:wrap;gap:10px">
+          <label class="row" style="gap:4px"><span class="muted">Vel %</span><input type="number" id="m_vel" style="width:64px"></label>
+          <label class="row" style="gap:4px"><span class="muted">Pulso ms</span><input type="number" id="m_pulso_ms" style="width:70px"></label>
+          <label class="row" style="gap:4px"><span class="muted">Pulso mín ms</span><input type="number" id="m_pulso_min_ms" style="width:70px"></label>
+          <label class="row" style="gap:4px"><span class="muted">Espera ms</span><input type="number" id="m_espera_ms" style="width:70px"></label>
+          <label class="row" style="gap:4px"><span class="muted">Tolerancia px</span><input type="number" id="m_tol_px" style="width:60px"></label>
+          <label class="row" style="gap:4px"><span class="muted">Mitad caja mm</span><input type="number" id="m_caja_mitad_mm" style="width:60px"></label>
+          <label class="row" style="gap:4px" title="Con el QR leído, avanza esto por la línea antes de empezar a buscar la caja (la caja siempre está más adelante del QR). 0 = no avanza"><span class="muted">Avance tras QR mm</span><input type="number" id="m_avance_qr_mm" style="width:60px"></label>
+          <label class="row" style="gap:4px"><input type="checkbox" id="m_qr_obligatorio"><span class="muted">QR obligatorio</span></label>
+          <button class="btn sm" id="mGuardar">Guardar</button>
+        </div>
+        <pre class="mono" id="mLog" style="max-height:180px;overflow:auto;font-size:12px;margin:8px 0 0;white-space:pre-wrap"></pre>
+      </div>
+      </div>
+      <div class="grid" id="brazo-params" style="margin-top:14px"></div>
+    </section>
+
+    <section class="tab" id="tab-params">
+      <div class="tabhead"><h1>Parámetros</h1><p>Guardar, sincronizar con el robot y exportar para el próximo flasheo.</p></div>
+      <div class="card" style="margin-bottom:14px">
+        <div class="row">
+          <button class="btn pri" data-acc="guardar">💾 Guardar <kbd style="opacity:.7">Ctrl+S</kbd></button>
+          <button class="btn" data-acc="enviar_todo">⇪ Enviar todo al robot</button>
+          <button class="btn" data-acc="leer_robot">⟳ Leer del robot</button>
+          <button class="btn" data-acc="adoptar_robot" title="Copia al panel los valores que tiene el robot en RAM">⇩ Adoptar valores del robot</button>
+          <span class="spacer"></span>
+          <a class="btn" href="/api/export/chasis" download>⬇ config_rastrojero.h</a>
+          <a class="btn" href="/api/export/brazo" download>⬇ config_brazo.h</a>
+        </div>
+        <div class="row" style="margin-top:12px">
+          <label class="row" style="gap:8px"><span class="sw"><input type="checkbox" id="autoEnviar"><span></span></span><span>Enviar automáticamente los parámetros cuando el robot se reconecta</span></label>
+          <span class="spacer"></span>
+          <button class="btn sm ghost" data-acc="restaurar" style="color:var(--err)">Restaurar todo a valores por defecto</button>
+        </div>
+        <div class="statline" style="margin:12px 0 0">
+          <span>Último guardado: <b id="stGuardado">—</b></span>
+          <span>Config del robot: <b id="stRobotCfg">—</b></span>
+          <span>Diferencias panel ↔ robot: <b id="stDif">—</b></span>
+        </div>
+        <div class="note"><b>Para que queden en el firmware:</b> descargá <span class="mono">config_rastrojero.h</span>, reemplazalo en la carpeta <span class="mono">Rastrojero_Pruebas</span> y flasheá. Lo mismo con <span class="mono">config_brazo.h</span> en <span class="mono">Control_Brazo_ESP32</span>. La columna de la derecha muestra el valor que tiene el robot ahora: <span style="color:var(--ok)">verde</span> = igual, <span style="color:var(--warn)">ámbar</span> = distinto.</div>
+      </div>
+      <div class="grid" id="all-params"></div>
+    </section>
+  </main>
+
+  <aside class="live">
+    <div class="card">
+      <h3>Sensores IR <span class="r mono muted" data-live="irraw"></span></h3>
+      <div class="ir irlive"></div>
+    </div>
+    <div class="card">
+      <h3>Ultrasonido</h3>
+      <div class="dist"><b id="distBig">—</b><span class="muted">cm</span><span class="spacer"></span><span class="muted mono" id="distSv"></span></div>
+      <div class="bar"><i id="distBar"></i><u id="distMark"></u></div>
+    </div>
+    <div class="card">
+      <h3>Ruedas <span class="r muted">PWM aplicado</span></h3>
+      <svg id="wheelSvg" viewBox="0 0 240 150" style="width:100%"></svg>
+    </div>
+    <div class="card">
+      <div class="kv">
+        <span>Modo</span><b data-live="m">—</b>
+        <span>Sub-estado</span><b data-live="s">—</b>
+        <span>Dirección</span><b data-live="dir">—</b>
+        <span>Decisión</span><b data-live="dec">—</b>
+        <span>Encendido</span><b data-live="up">—</b>
+        <span>Memoria libre</span><b data-live="heap">—</b>
+      </div>
+    </div>
+    <div class="card log">
+      <h3>Eventos <span class="r"><label class="row" style="gap:4px;font-size:12px"><input type="checkbox" id="logSoloRobot"> solo robot</label><button class="btn sm ghost" id="btnLogClear">Limpiar</button></span></h3>
+      <div class="logbody" id="log"></div>
+    </div>
+  </aside>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+const $ = (s, el=document) => el.querySelector(s);
+const $$ = (s, el=document) => [...el.querySelectorAll(s)];
+const S = {meta:{}, grupos:{}, valores:{}, defaults:{}, robot:{}, robotJson:"", inputs:{}, lastEv:0,
+           tel:{}, online:false, barrido:{}, escala:100, movMode:"hold"};
+
+// ---------------------------------------------------------------- utils
+function toast(msg, bad=false){ const t=$("#toast"); t.textContent=msg; t.className="toast on"+(bad?" bad":"");
+  clearTimeout(toast._t); toast._t=setTimeout(()=>t.className="toast",2200); }
+async function api(url, body){
+  try{
+    const r = await fetch(url, body===undefined?{}:{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+    const j = await r.json(); if(j && j.ok===false && j.error) toast(j.error,true); return j;
+  }catch(e){ toast("Sin conexión con el servidor",true); return null; }
+}
+const cmd = (c) => api("/api/cmd", c);
+const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
+function el(tag, attrs={}, html=""){ const e=document.createElement(tag); for(const[k,v] of Object.entries(attrs)) e.setAttribute(k,v); if(html) e.innerHTML=html; return e; }
+
+// ---------------------------------------------------------------- tabs
+$$("#nav button[data-tab]").forEach(b=>b.addEventListener("click",()=>{
+  $$("#nav button").forEach(x=>x.classList.toggle("on",x===b));
+  $$(".tab").forEach(t=>t.classList.toggle("on",t.id==="tab-"+b.dataset.tab));
+  endMove(); if(b.dataset.tab==="vision") drawArm(); if(b.dataset.tab==="sensado") drawRadar();
+  try{localStorage.setItem("rb_tab",b.dataset.tab)}catch(e){}
+}));
+
+// ---------------------------------------------------------------- parámetros
+const pend = {}; let pendT=null;
+function queueParam(k,v){ pend[k]=v; clearTimeout(pendT); pendT=setTimeout(flushParams,220); }
+async function flushParams(){
+  const vals={...pend}; for(const k in pend) delete pend[k];
+  if(!Object.keys(vals).length) return;
+  const j = await api("/api/params",{valores:vals,enviar:true});
+  if(j && j.valores) for(const[k,v] of Object.entries(j.valores)){ S.valores[k]=v; refreshInputs(k); }
+}
+function setParam(k, v, src){
+  const m=S.meta[k]; v=clamp(Math.round(Number(v)),m.min,m.max); if(Number.isNaN(v)) return;
+  S.valores[k]=v; refreshInputs(k,src); queueParam(k,v);
+  if(k.startsWith("ch_")) checkDup();
+  if(k.startsWith("br_")) { buildArmSliders(false); drawArm(); }
+  if(k==="br_hom_cero"||k==="br_codo_cero") toast(`${m.label}: ${v}° (falta Guardar)`);
+  if(k.startsWith("sv_")||k==="dist_obs") drawRadar();
+}
+function register(k, setter, node){ (S.inputs[k] ||= []).push({setter,node}); setter(S.valores[k]); }
+function refreshInputs(k, src){
+  for(const i of (S.inputs[k]||[])) if(i.node!==src) i.setter(S.valores[k]);
+  $$(`.prow[data-k="${k}"]`).forEach(r=>r.classList.toggle("chg",S.valores[k]!==S.defaults[k]));
+  updateBadges(k);
+}
+function makeControl(k){
+  const m=S.meta[k], box=el("div",{class:"ctl"});
+  if(m.tipo==="bool"){
+    const lab=el("label",{class:"sw"}), inp=el("input",{type:"checkbox"}); lab.append(inp,el("span"));
+    inp.addEventListener("change",()=>setParam(k,inp.checked?1:0,inp));
+    register(k,v=>inp.checked=!!v,inp); box.append(lab);
+  }else if(m.tipo==="sel"){
+    const s=el("select"); for(const[v,t] of Object.entries(m.ops)) s.append(new Option(t,v));
+    s.addEventListener("change",()=>setParam(k,s.value,s)); register(k,v=>s.value=String(v),s); box.append(s);
+  }else{
+    const span=m.max-m.min;
+    if(span<=360){
+      const r=el("input",{type:"range",min:m.min,max:m.max,step:1});
+      r.addEventListener("input",()=>setParam(k,r.value,r)); register(k,v=>r.value=v,r); box.append(r);
+    }
+    const n=el("input",{type:"number",min:m.min,max:m.max,step:(m.unidad==="ms"&&span>500)?10:1});
+    n.addEventListener("change",()=>setParam(k,n.value,n)); register(k,v=>n.value=v,n); box.append(n);
+    if(span>360) box.append(el("span",{class:"muted"},m.unidad));
+  }
+  return box;
+}
+function makeRow(k){
+  const m=S.meta[k], row=el("div",{class:"prow","data-k":k});
+  const lab=el("label",m.ayuda?{title:m.ayuda}:{} , `${m.label}${m.unidad&&m.max-m.min<=360?`<span class="u">${m.unidad}</span>`:""}`);
+  row.append(lab, makeControl(k), el("span",{class:"rb","data-rb":k,title:"Valor que tiene el robot ahora"},"—"));
+  row.classList.toggle("chg",S.valores[k]!==S.defaults[k]);
+  return row;
+}
+function card(title, keys, opts={}){
+  const c=el("div",{class:"card"}); const h=el("h3",{},title);
+  if(opts.reset!==false && opts.grupo){
+    const b=el("button",{class:"btn sm ghost r",title:"Restaurar este grupo a valores por defecto"},"↺ defecto");
+    b.addEventListener("click",async()=>{ if(!confirm("¿Restaurar '"+title+"' a valores por defecto?")) return;
+      const j=await api("/api/params/accion",{accion:"restaurar",grupo:opts.grupo}); if(j){applyAll(j.valores); toast("Restaurado (falta Enviar/Guardar)");} });
+    h.append(b);
+  }
+  c.append(h); keys.forEach(k=>c.append(makeRow(k))); return c;
+}
+const keysOf = g => Object.values(S.meta).filter(m=>m.grupo===g).map(m=>m.k);
+function groupCard(g){ return card(S.grupos[g], keysOf(g), {grupo:g}); }
+function applyAll(vals){ for(const[k,v] of Object.entries(vals)){ S.valores[k]=v; refreshInputs(k);} checkDup(); buildArmSliders(false); drawArm(); drawRadar(); }
+
+function updateBadges(only){
+  const keys = only ? [only] : Object.keys(S.meta);
+  let dif=0, hay=Object.keys(S.robot).length>0;
+  for(const k of keys){
+    const rv=S.robot[k];
+    $$(`[data-rb="${k}"]`).forEach(b=>{
+      if(rv===undefined){ b.textContent="—"; b.className="rb"; return; }
+      const eq = rv===S.valores[k]; b.textContent = eq?"✓ "+rv:String(rv); b.className="rb "+(eq?"eq":"ne");
+    });
+  }
+  if(!only){
+    for(const k of Object.keys(S.meta)) if(S.robot[k]!==undefined && S.robot[k]!==S.valores[k]) dif++;
+    $("#stDif").textContent = hay ? (dif? dif+" distintos":"ninguna") : "sin datos";
+    $("#stDif").style.color = hay&&dif ? "var(--warn)" : "";
+  }
+}
+
+async function loadParams(){
+  const j = await api("/api/params"); if(!j) return;
+  for(const m of [...j.chasis,...j.brazo]) S.meta[m.k]=m;
+  S.grupos=j.grupos; S.valores=j.valores; S.defaults=j.defaults;
+  // tracción
+  const a=$("#trac-params-a"); a.append(groupCard("traccion"));
+  const b=$("#trac-params-b"); ["giro","lateral","arranque"].forEach(g=>b.append(groupCard(g)));
+  // ruedas
+  buildWheelTable(); $("#ruedas-params").append(card("Impulso usado en las pruebas",["kick_duty","kick_ms"],{}));
+  // línea
+  $("#linea-params-ir").append(groupCard("ir"));
+  $("#linea-params").append(card("Seguimiento de línea",keysOf("linea"),{grupo:"linea"}));
+  // objetos
+  $("#obj-params-a").append(groupCard("objetos"), groupCard("esquive"));
+  // sensado
+  $("#sens-params").append(groupCard("servo"), card("Detección",["dist_obs"],{}));
+  // brazo
+  ["brazo_geo","brazo_nema","brazo_servo","brazo_tareas"].forEach(g=>$("#brazo-params").append(groupCard(g)));
+  // todos
+  const all=$("#all-params"); Object.keys(S.grupos).forEach(g=>all.append(groupCard(g)));
+  buildArmSliders(true); drawArm(); drawRadar(); checkDup();
+  $("#svSlider").value=$("#svNum").value=$("#angFijo").value=S.valores.sv_centro;
+}
+
+$$("[data-acc]").forEach(b=>b.addEventListener("click",async()=>{
+  const acc=b.dataset.acc;
+  if(acc==="restaurar" && !confirm("¿Restaurar TODOS los parámetros a los valores por defecto?")) return;
+  if(acc==="adoptar_robot" && !confirm("¿Reemplazar los valores del panel por los que tiene el robot?")) return;
+  await flushParams();
+  const j=await api("/api/params/accion",{accion:acc});
+  if(j&&j.ok){ applyAll(j.valores); toast({guardar:"Guardado",enviar_todo:"Enviado al robot",leer_robot:"Pedido al robot",adoptar_robot:"Valores del robot adoptados (falta Guardar)",restaurar:"Restaurado (falta Enviar/Guardar)"}[acc]||"OK"); }
+}));
+$("#btnGuardarTop").addEventListener("click",async()=>{ await flushParams(); const j=await api("/api/params/accion",{accion:"guardar"}); if(j&&j.ok) toast("Guardado"); });
+$("#autoEnviar").addEventListener("change",e=>api("/api/params/accion",{accion:"auto_enviar",valor:e.target.checked}));
+document.addEventListener("keydown",e=>{ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="s"){ e.preventDefault(); $("#btnGuardarTop").click(); }});
+
+// ---------------------------------------------------------------- ruedas
+const WHEELS=[["DI","Delantera izq"],["TI","Trasera izq"],["DD","Delantera der"],["TD","Trasera der"]];
+function buildWheelTable(){
+  const tb=$("#wheelRows");
+  for(const[w,name] of WHEELS){
+    const tr=el("tr");
+    tr.append(el("td",{},`<span class="wname">${w}</span> <span class="muted">${name}</span>`));
+    const tdc=el("td"); tdc.append(makeControl("ch_"+w)); tr.append(tdc);
+    const tdi=el("td"); tdi.append(makeControl("inv_"+w)); tr.append(tdi);
+    const tdp=el("td"); const f=el("button",{class:"btn sm"},"▲"), r=el("button",{class:"btn sm"},"▼");
+    f.addEventListener("click",()=>testWheel("rueda",w,1)); r.addEventListener("click",()=>testWheel("rueda",w,-1));
+    tdp.append(f," ",r); tr.append(tdp);
+    tr.append(el("td",{class:"rb mono","data-rb":"ch_"+w}));
+    tb.append(tr);
+  }
+  const names={1:"Driver IZQ · OUT1-OUT2",2:"Driver IZQ · OUT3-OUT4",3:"Driver DER · OUT1-OUT2",4:"Driver DER · OUT3-OUT4"};
+  const cb=$("#chanRows");
+  for(let n=1;n<=4;n++){
+    const tr=el("tr"); tr.append(el("td",{},`<span class="wname">${n}</span>`), el("td",{class:"muted"},names[n]));
+    const td=el("td"); const f=el("button",{class:"btn sm"},"▲ +"), r=el("button",{class:"btn sm"},"▼ −");
+    f.addEventListener("click",()=>testWheel("canal",n,1)); r.addEventListener("click",()=>testWheel("canal",n,-1));
+    td.append(f," ",r); tr.append(td); cb.append(tr);
+  }
+  const p=$("#wPwm"), pn=$("#wPwmN"); p.addEventListener("input",()=>pn.value=p.value); pn.addEventListener("change",()=>p.value=pn.value=clamp(+pn.value,0,255));
+}
+function testWheel(tipo, id, sgn){
+  const pwm=clamp(+$("#wPwmN").value,0,255)*sgn, ms=clamp(+$("#wMs").value,100,10000), kick=$("#wKick").checked;
+  cmd(tipo==="rueda"?{c:"rueda",w:id,pwm,ms,kick}:{c:"canal",n:id,pwm,ms,kick});
+}
+function checkDup(){
+  if(!S.valores.ch_DI) return;
+  const chs=WHEELS.map(([w])=>S.valores["ch_"+w]); const dup=chs.filter((c,i)=>chs.indexOf(c)!==i);
+  const box=$("#dupWarn"); box.style.display=dup.length?"block":"none";
+  if(dup.length) box.textContent="⚠ Hay ruedas con el mismo canal ("+[...new Set(dup)].join(", ")+"). Cada canal 1-4 debe usarse una sola vez.";
+}
+
+// ---------------------------------------------------------------- movimiento
+let moveDir=null, moveTimer=null;
+$$("#segMov button").forEach(b=>b.addEventListener("click",()=>{
+  S.movMode=b.dataset.v; $$("#segMov button").forEach(x=>x.classList.toggle("on",x===b));
+  $("#pulsoRow").style.display=S.movMode==="pulso"?"flex":"none";
+  $("#movHint").textContent=S.movMode==="pulso"?"Un toque = un pulso de la duración indicada. STOP lo corta.":"Mantené presionado el botón o la tecla. Al soltar frena; si se corta la conexión frena solo (failsafe).";
+}));
+function startMove(dir){
+  if(S.movMode==="pulso"){ cmd({c:"mover",dir,ms:clamp(+$("#pulsoMs").value,50,10000)}); flashBtn(dir); return; }
+  if(moveDir===dir) return;
+  clearInterval(moveTimer); moveDir=dir; markPad(dir);
+  cmd({c:"mover",dir,ms:0});
+  moveTimer=setInterval(()=>cmd({c:"mover",dir,ms:0,refresco:1}),300);
+}
+function endMove(){
+  if(!moveDir) return; clearInterval(moveTimer); moveTimer=null; moveDir=null; markPad(null);
+  cmd({c:"stop",suave:1});
+}
+function markPad(dir){ $$("#pad [data-dir]").forEach(b=>b.classList.toggle("act",b.dataset.dir===dir)); }
+function flashBtn(dir){ markPad(dir); setTimeout(()=>markPad(null),250); }
+$$("#pad [data-dir]").forEach(b=>{
+  b.addEventListener("pointerdown",e=>{ e.preventDefault(); b.setPointerCapture(e.pointerId); startMove(b.dataset.dir); });
+  ["pointerup","pointercancel","lostpointercapture"].forEach(ev=>b.addEventListener(ev,()=>{ if(S.movMode==="hold") endMove(); }));
+});
+$("#padStop").addEventListener("click",emergencyStop);
+const KEYS={w:"adelante",arrowup:"adelante",s:"atras",arrowdown:"atras",a:"giro_izq",arrowleft:"giro_izq",d:"giro_der",arrowright:"giro_der",q:"lat_izq",e:"lat_der"};
+const typing=()=>["INPUT","SELECT","TEXTAREA"].includes(document.activeElement?.tagName) && document.activeElement.type!=="range" && document.activeElement.type!=="checkbox";
+document.addEventListener("keydown",e=>{
+  if(e.code==="Space" && !typing()){ e.preventDefault(); emergencyStop(); return; }
+  if(!$("#tab-traccion").classList.contains("on") || typing() || e.ctrlKey || e.metaKey) return;
+  const dir=KEYS[e.key.toLowerCase()]; if(!dir) return; e.preventDefault(); if(e.repeat) return; startMove(dir);
+});
+document.addEventListener("keyup",e=>{ const dir=KEYS[e.key.toLowerCase()]; if(dir && dir===moveDir && S.movMode==="hold") endMove(); });
+window.addEventListener("blur",endMove);
+document.addEventListener("visibilitychange",()=>{ if(document.hidden) endMove(); });
+function emergencyStop(){ clearInterval(moveTimer); moveTimer=null; moveDir=null; markPad(null); cmd({c:"stop"}); toast("STOP"); }
+$("#btnStop").addEventListener("click",emergencyStop);
+
+// ---------------------------------------------------------------- botones genéricos
+$$("[data-cmd]").forEach(b=>b.addEventListener("click",()=>cmd(JSON.parse(b.dataset.cmd))));
+$$("[data-stop]").forEach(b=>b.addEventListener("click",emergencyStop));
+$$("[data-qr]").forEach(b=>b.addEventListener("click",()=>api("/api/qr_simular",{resultado:b.dataset.qr})));
+
+// ---------------------------------------------------------------- sensado
+$("#btnBarrido").addEventListener("click",()=>{ S.barrido={}; cmd({c:"sensado",tipo:"barrido"}); });
+$("#btnUno").addEventListener("click",()=>{ S.barrido={}; cmd({c:"sensado",tipo:"uno"}); });
+$("#btnFijo").addEventListener("click",()=>{ S.barrido={}; cmd({c:"sensado",tipo:"fijo",ang:clamp(+$("#angFijo").value,0,180)}); });
+$("#svSlider").addEventListener("input",e=>$("#svNum").value=e.target.value);
+$("#svNum").addEventListener("change",e=>$("#svSlider").value=e.target.value=clamp(+e.target.value,0,180));
+$("#btnServo").addEventListener("click",()=>cmd({c:"servo",ang:clamp(+$("#svNum").value,0,180)}));
+$$("#segEscala button").forEach(b=>b.addEventListener("click",()=>{ S.escala=+b.dataset.v; $$("#segEscala button").forEach(x=>x.classList.toggle("on",x===b)); drawRadar(); }));
+
+function drawRadar(){
+  const c=$("#radar"); if(!c || !S.valores.sv_centro===undefined) return;
+  const g=c.getContext("2d"), W=c.width, H=c.height, cx=W/2, cy=H-24, R=Math.min(W/2-20,H-40);
+  g.clearRect(0,0,W,H);
+  const v=S.valores, cen=v.sv_centro??20, sgn=(v.sv_izq??40)>=(v.sv_der??0)?1:-1, esc=S.escala;
+  const ang = a => Math.PI/2 + sgn*(a-cen)*Math.PI/180;
+  const pt = (a,d) => { const t=ang(a), rr=Math.min(d,esc)/esc*R; return [cx+rr*Math.cos(t), cy-rr*Math.sin(t)]; };
+  g.font="12px "+getComputedStyle(document.body).getPropertyValue("--mono");
+  g.strokeStyle="#27313b"; g.fillStyle="#5d6a77"; g.lineWidth=1;
+  for(let i=1;i<=4;i++){ const rr=R*i/4; g.beginPath(); g.arc(cx,cy,rr,Math.PI,2*Math.PI); g.stroke(); g.fillText(Math.round(esc*i/4)+"",cx+4,cy-rr+14); }
+  for(let a=-90;a<=90;a+=30){ const t=Math.PI/2+a*Math.PI/180; g.beginPath(); g.moveTo(cx,cy); g.lineTo(cx+R*Math.cos(t),cy-R*Math.sin(t)); g.stroke(); }
+  // límites del servo
+  g.strokeStyle="#f2a93b55"; g.setLineDash([4,4]);
+  for(const a of [v.sv_der,v.sv_izq]){ if(a===undefined) continue; const [x,y]=pt(a,esc); g.beginPath(); g.moveTo(cx,cy); g.lineTo(x,y); g.stroke(); }
+  // distancia obstáculo
+  if(v.dist_obs){ g.strokeStyle="#ef535088"; g.beginPath(); g.arc(cx,cy,Math.min(v.dist_obs,esc)/esc*R,Math.PI,2*Math.PI); g.stroke(); }
+  g.setLineDash([]);
+  // puntos
+  const pts=Object.entries(S.barrido).map(([a,d])=>[+a,+d]).sort((x,y)=>x[0]-y[0]);
+  if(pts.length>1){ g.strokeStyle="#5aa9ff66"; g.beginPath(); pts.forEach(([a,d],i)=>{const[x,y]=pt(a,d<999?d:esc); i?g.lineTo(x,y):g.moveTo(x,y);}); g.stroke(); }
+  for(const[a,d] of pts){ if(d>=999) continue; const[x,y]=pt(a,d); g.fillStyle=d<(v.dist_obs||0)?"#ef5350":"#5aa9ff"; g.beginPath(); g.arc(x,y,4,0,7); g.fill(); }
+  // haz actual
+  if(S.tel.sv>=0 && S.online){ const [x,y]=pt(S.tel.sv,esc); g.strokeStyle="#3ecf8e"; g.lineWidth=2; g.beginPath(); g.moveTo(cx,cy); g.lineTo(x,y); g.stroke(); g.lineWidth=1; }
+  g.fillStyle="#f2a93b"; g.fillRect(cx-14,cy,28,10); g.fillStyle="#8694a3"; g.fillText("IZQ",14,cy+4); g.fillText("DER",W-40,cy+4);
+}
+
+// ---------------------------------------------------------------- brazo
+const ARM={base:0,hombro:90,codo:90,gripper:120};
+const BT={online:false,tel:{}};
+const brazo=(modo,extra={})=>api("/api/brazo",{modo,...extra});
+const D2R=Math.PI/180;
+function armLims(){ const v=S.valores;
+  return {base:[v.br_base_min,v.br_base_max],hombro:[v.br_hom_min,v.br_hom_max],codo:[v.br_codo_min,v.br_codo_max],
+          gripper:[Math.min(v.br_grip_abierto,v.br_grip_cerrado),Math.max(v.br_grip_abierto,v.br_grip_cerrado)]}; }
+function buildArmSliders(first){
+  const box=$("#brazoSliders"); if(!box || S.valores.br_eslabon1===undefined) return;
+  const v=S.valores, L=armLims();
+  if(first){ ARM.hombro=v.br_home_hom; ARM.codo=v.br_home_codo; ARM.gripper=v.br_grip_abierto; }
+  const defs=[["base","Base · NEMA",0.5],["hombro","Hombro · servo",1],["codo","Codo · servo",1],["gripper","Gripper · servo",1]];
+  box.innerHTML="";
+  for(const[j,lab,st] of defs){
+    const [mn,mx]=L[j]; ARM[j]=clamp(ARM[j],mn,mx);
+    const row=el("div",{class:"prow"}); row.append(el("label",{},lab+'<span class="u">°</span>'));
+    const ctl=el("div",{class:"ctl"}), r=el("input",{type:"range",min:mn,max:mx,step:st,value:ARM[j]}), n=el("input",{type:"number",min:mn,max:mx,step:j==="gripper"?1:0.1,value:ARM[j]});
+    const upd=(val,src)=>{ ARM[j]=clamp(+val,mn,mx); if(src!==r) r.value=ARM[j]; if(src!==n) n.value=ARM[j]; drawArm(); if($("#brazoVivo").checked) sendArmDebounced(); };
+    r.addEventListener("input",()=>upd(r.value,r)); n.addEventListener("change",()=>upd(n.value,n));
+    ctl.append(r,n); row.append(ctl,el("span")); box.append(row);
+  }
+  const H=v.br_h_suelo+v.br_h_nema+v.br_dz_hombro;
+  $("#alcance").textContent=`hombro a ${H} mm del cero de Z · alcance ${Math.abs(v.br_eslabon1-v.br_eslabon2)}–${v.br_eslabon1+v.br_eslabon2} mm`;
+}
+let armT=null; function sendArmDebounced(){ clearTimeout(armT); armT=setTimeout(sendArm,150); }
+let lastBaseSent=null;
+async function sendArm(forzar){
+  const p={...ARM}; if(forzar!==true && ARM.base===lastBaseSent) delete p.base;   // en vivo: la base solo si cambió
+  lastBaseSent=ARM.base;
+  const j=await brazo("articular",{...p,enviar:true}); if(j&&j.avisos&&j.avisos.length) toast(j.avisos.join(" · "),true); }
+function setArm(vals){ Object.assign(ARM,vals); buildArmSliders(false); drawArm(); }
+$("#btnBrazoEnviar").addEventListener("click",()=>sendArm(true));
+$("#btnGripAbrir").addEventListener("click",()=>{ setArm({gripper:S.valores.br_grip_abierto}); brazo("abrir"); });
+$("#btnGripCerrar").addEventListener("click",()=>{ setArm({gripper:S.valores.br_grip_cerrado}); brazo("cerrar"); });
+$("#btnBrazoHome").addEventListener("click",()=>{ setArm({base:0,hombro:S.valores.br_home_hom,codo:S.valores.br_home_codo}); brazo("home"); });
+$("#bSvOn").addEventListener("click",()=>{
+  if(!confirm("Los servos van DIRECTO a Home (hombro "+S.valores.br_home_hom+"°, codo "+S.valores.br_home_codo+"°), de a uno. ¿Energizar?")) return;
+  setArm({hombro:S.valores.br_home_hom,codo:S.valores.br_home_codo,gripper:S.valores.br_grip_abierto}); brazo("servos",{en:1}); });
+$("#bSvOff").addEventListener("click",()=>{ if(confirm("Sin señal los servos quedan sueltos y el brazo CAE. ¿Soltar?")) brazo("servos",{en:0}); });
+$("#bHomCero").addEventListener("click",()=>setParam("br_hom_cero",ARM.hombro));
+$("#bCodoCero").addEventListener("click",()=>setParam("br_codo_cero",ARM.codo));
+// NEMA + encoder
+$("#bMotOn").addEventListener("click",()=>brazo("motor",{en:1}));
+$("#bMotOff").addEventListener("click",()=>brazo("motor",{en:0}));
+$$("[data-jog]").forEach(b=>b.addEventListener("click",()=>brazo("jog",{grados:+b.dataset.jog,libre:$("#bLibre").checked})));
+$$("[data-pasos]").forEach(b=>b.addEventListener("click",()=>brazo("pasos",{n:Math.round(+$("#bNPasos").value)*(+b.dataset.pasos)})));
+$("#bIrAbs").addEventListener("click",()=>brazo("base",{ang:+$("#bAbs").value,libre:$("#bLibre").checked}));
+$("#bIrCero").addEventListener("click",()=>brazo("base",{ang:0,libre:$("#bLibre").checked}));
+$("#bSync").addEventListener("click",()=>brazo("sync"));
+$("#bPruebaGo").addEventListener("click",()=>brazo("prueba",{grados:+$("#bPrueba").value}));
+$("#bCero").addEventListener("click",async()=>{
+  if(!confirm("¿Tomar la posición actual del brazo como 0° de la base?")) return;
+  const j=await brazo("enc_cero");
+  if(j&&j.ok){ S.valores.br_enc_cero=j.valor; refreshInputs("br_enc_cero"); toast("Cero fijado (raw "+j.valor+") — falta Guardar"); }
+});
+// cartesiano
+async function ik(enviar){
+  const j=await brazo("cartesiano",{x:+$("#bx").value,y:+$("#by").value,z:+$("#bz").value,gripper:ARM.gripper,enviar,directo:$("#bDirecto").checked});
+  const box=$("#ikMsg"); box.style.display="block";
+  if(!j){ box.innerHTML='<span style="color:var(--err)">sin respuesta del servidor</span>'; return; }
+  const a=j.angulos, txt=a?`Base <b>${a.base}°</b> · Hombro <b>${a.hombro}°</b> · Codo <b>${a.codo}°</b>`:"";
+  if(!j.ok){ box.innerHTML=(txt?txt+"<br>":"")+`<span style="color:var(--err)">${j.error||"error"}</span>`; return; }
+  setArm(a);
+  const nota=(j.avisos&&j.avisos.length)?` <span class="muted">(${j.avisos.join(" · ")})</span>`:"";
+  box.innerHTML=txt+nota+(enviar?" — <b>enviado</b> (el ESP32 recalcula; ver Eventos)":"");
+}
+// ---------------------------------------------------------------- visión
+const V={cal:null,obj:null};
+const vModo=()=>($("input[name=vModo]:checked")||{}).value||"apuntar";
+$$("input[name=vModo]").forEach(r=>r.addEventListener("change",()=>$("#vModoTxt").textContent=r.value==="calib"?"calibrar":r.value==="color"?"detectar por color":"apuntar"));
+function vRenderCajas(cal){
+  const sel=$("#vCajaSel"), cajas=cal.cajas||{};
+  if(document.activeElement!==sel){
+    const nombres=Object.keys(cajas);
+    if(sel.options.length!==nombres.length || [...sel.options].some((o,i)=>o.value!==nombres[i]))
+      sel.innerHTML=nombres.map(n=>`<option value="${n}">${n}</option>`).join("");
+    sel.value=cal.caja_activa||"";
+  }
+  const c=cal.color; $("#vCajaColor").innerHTML=c?`color <span style="display:inline-block;width:12px;height:12px;border:1px solid #888;vertical-align:middle;background:hsl(${c[0]*2},${Math.round(c[1]/2.55)}%,${Math.round(c[2]/5.1)}%)"></span>`:`<span style="color:var(--err)">sin color: Detectar por color + clic sobre la caja</span>`;
+}
+function vRenderCal(cal){
+  vRenderCajas(cal);
+  V.cal=cal; if(!cal) return;
+  if(document.activeElement!==$("#vUrl")) $("#vUrl").value=cal.url||"";
+  $("#vYfijaOn").checked=cal.y_fija!=null; if(cal.y_fija!=null) $("#vYfija").value=cal.y_fija;
+  $("#vZ").value=cal.z_agarre;
+  $("#vLinea").checked=!!cal.modo_linea;
+  const cd=cal.caja_dims||[110,50,30]; for(const [id,val] of [["vCL",cd[0]],["vCW",cd[1]],["vCH",cd[2]],["vAp",cal.apertura_mm??60],["vTol",cal.tol_ang??20],["vDz",cal.dz_agarre??-20],["vApr",cal.apriete_mm??5]]) if(document.activeElement!==$("#"+id)) $("#"+id).value=val;
+  $("#vQrAuto").checked=!!cal.qr_auto; if(document.activeElement!==$("#vQrEsp")) $("#vQrEsp").value=cal.qr_esperado||"";
+  const m=cal.modelo, errs=m?m.errores:[];
+  $("#vPuntos").innerHTML=cal.puntos.length?cal.puntos.map((p,i)=>`${i+1}. píxel (${p.u.toFixed(0)}, ${p.v.toFixed(0)}) → (${p.x}, ${p.y}) mm${errs&&errs[i]!=null?` · error ${errs[i]} mm`:""} <a href="#" data-vdel="${i}" style="color:var(--err)">borrar</a>`).join("<br>"):"<span class='muted'>Sin puntos todavía</span>";
+  $$("[data-vdel]").forEach(a=>a.addEventListener("click",async e=>{ e.preventDefault(); const j=await api("/api/vision/borrar",{i:+a.dataset.vdel}); if(j&&j.ok) vRenderCal(j.cal); }));
+  $("#vCal").textContent=m?`${m.tipo} · ${cal.puntos.length} puntos · error máx ${m.error_max} mm`:"sin calibrar";
+  $("#vCal").style.color=m?(m.error_max>8?"var(--warn,#f2a93b)":"var(--ok)"):"var(--err)";
+}
+async function vEstado(){
+  const j=await api("/api/vision"); if(!j) return;
+  if(!j.cv){ $("#vCam").textContent="falta OpenCV: pip install opencv-python numpy"; $("#vCam").style.color="var(--err)"; }
+  else { const c=j.camara; $("#vCam").textContent=c.ok?`ok · ${c.ancho}×${c.alto}${c.celular?` · celular ${c.cliente||""} · ${c.fps??"…"} cuadros/s`:""}`:(c.error||"sin imagen"); $("#vCam").style.color=c.ok?"var(--ok)":"var(--err)"; }
+  if(j.qr){ $("#vQr").textContent=j.qr.texto?`${j.qr.texto}  (hace ${j.qr.edad} s)`:"—"; $("#vQr").style.color=j.qr.pedido?"var(--warn,#f2a93b)":""; }
+  $("#vCamUrl").textContent=`http://${j.ip_pc||"IP-DE-LA-PC"}:${location.port||5000}/cam`;
+  vRenderCal(j.cal);
+}
+function vPix(e){ const img=e.target, r=img.getBoundingClientRect(); return {u:(e.clientX-r.left)*img.naturalWidth/r.width, v:(e.clientY-r.top)*img.naturalHeight/r.height}; }
+function vMostrar(j){
+  V.forzado=null; $("#vForzar").style.display="none";
+  if(j&&!j.ok&&j.pose){
+    V.obj=null; let h=`<span style="color:var(--err)">${j.error}</span>`;
+    if(j.forzado){
+      const f=j.forzado, a=j.forzado_angulos;
+      h+=`<br>Centro de la caja: <b>X ${f.x} · Y ${f.y} · Z ${f.z}</b> mm`;
+      if(j.forzado_ik_error) h+=`<br><span style="color:var(--err)">${j.forzado_ik_error}</span>`;
+      else { h+=` · Base ${a.base}° · Hombro ${a.hombro}° · Codo ${a.codo}°`; V.forzado=f; $("#vForzar").style.display=""; }
+    }
+    $("#vObj").innerHTML=h; return;
+  }
+  if(!j||!j.ok) return; V.obj=j.punto;
+  const p=j.punto, a=j.angulos;
+  let h=`${j.mensaje?j.mensaje+"<br>":""}Píxel (${j.u.toFixed(0)}, ${j.v.toFixed(0)}) → <b>X ${p.x} · Y ${p.y} · Z ${p.z}</b> mm`;
+  if(p.desvio_px!=null) h+=`<br>Corrido de la línea: <b>${p.desvio_px>0?"+":""}${p.desvio_px} px</b> ${Math.abs(p.desvio_px)<8?"(centrado)":"(el carro tiene que moverse para centrarlo)"}`;
+  h+= j.ik_error?`<br><span style="color:var(--err)">${j.ik_error}</span>`:`<br>Base ${a.base}° · Hombro ${a.hombro}° · Codo ${a.codo}°${j.nota?` <span class="muted">(${j.nota})</span>`:""}`;
+  $("#vObj").innerHTML=h;
+}
+$("#visImg").addEventListener("click",async e=>{
+  const {u,v}=vPix(e), modo=vModo();
+  if(modo==="calib"){ const j=await api("/api/vision/punto",{u,v,x:+$("#vPx").value,y:+$("#vPy").value}); if(j&&j.ok){ vRenderCal(j.cal); toast(`Punto ${j.cal.puntos.length} agregado`); } }
+  else if(modo==="color"){ vMostrar(await api("/api/vision/detectar",{u,v})); }
+  else vMostrar(await api("/api/vision/apuntar",{u,v}));
+});
+$("#vUrlGo").addEventListener("click",async()=>{ const j=await api("/api/vision/config",{url:$("#vUrl").value}); if(j&&j.ok){ vRenderCal(j.cal); $("#visImg").src="/video_feed?"+Date.now(); } });
+$("#vDesdeCart").addEventListener("click",()=>{ $("#vPx").value=$("#bx").value; $("#vPy").value=$("#by").value; });
+$("#vCalc").addEventListener("click",async()=>{ const j=await api("/api/vision/calcular",{}); const box=$("#vCalMsg"); box.style.display="block";
+  box.innerHTML=j&&j.ok?`Listo: ${j.cal.modelo.tipo}, error máximo <b>${j.cal.modelo.error_max} mm</b>. Las líneas grises en la imagen son una grilla cada 20 mm sobre la tarima: si caen derechas sobre la tarima, la calibración está bien.`:`<span style="color:var(--err)">${j?j.error:"error"}</span>`;
+  if(j&&j.ok) vRenderCal(j.cal); });
+$("#vBorrarTodo").addEventListener("click",async()=>{ if(!confirm("¿Borrar todos los puntos de calibración?")) return; const j=await api("/api/vision/borrar",{}); if(j&&j.ok) vRenderCal(j.cal); });
+$("#vGuardarCfg").addEventListener("click",async()=>{ const j=await api("/api/vision/config",{y_fija:$("#vYfijaOn").checked?+$("#vYfija").value:null,z_agarre:+$("#vZ").value}); if(j&&j.ok){ vRenderCal(j.cal); toast("Guardado"); } });
+$("#vCajaSel").addEventListener("change",async()=>{ const j=await api("/api/vision/config",{caja_activa:$("#vCajaSel").value}); if(j&&j.ok){ vRenderCal(j.cal); toast("Caja: "+$("#vCajaSel").value); } });
+$("#vCajaNueva").addEventListener("click",async()=>{ const n=(prompt("Nombre de la caja nueva (usa las medidas cargadas):")||"").trim().toLowerCase(); if(!n) return; const j=await api("/api/vision/config",{caja_dims:[+$("#vCL").value,+$("#vCW").value,+$("#vCH").value],caja_nueva:n}); if(j&&j.ok){ vRenderCal(j.cal); toast("Caja nueva: "+n+" (falta el color)"); } });
+$("#vCajaG").addEventListener("click",async()=>{ const j=await api("/api/vision/config",{caja_dims:[+$("#vCL").value,+$("#vCW").value,+$("#vCH").value],apertura_mm:+$("#vAp").value,tol_ang:+$("#vTol").value,dz_agarre:+$("#vDz").value,apriete_mm:+$("#vApr").value}); if(j&&j.ok){ vRenderCal(j.cal); toast("Guardado"); } });
+$("#vLinea").addEventListener("change",async()=>{ if(!confirm("Cambiar el modo borra el cálculo de la calibración (los puntos quedan y hay que tocar Calcular). ¿Seguir?")){ $("#vLinea").checked=!$("#vLinea").checked; return; } const j=await api("/api/vision/config",{modo_linea:$("#vLinea").checked}); if(j&&j.ok){ vRenderCal(j.cal); toast($("#vLinea").checked?"Modo línea: marcá los 3 puntos y tocá Calcular":"Modo normal"); } });
+$("#vQrGuardar").addEventListener("click",async()=>{ const j=await api("/api/vision/config",{qr_auto:$("#vQrAuto").checked,qr_esperado:$("#vQrEsp").value}); if(j&&j.ok){ vRenderCal(j.cal); toast("Guardado"); } });
+$("#vQrAuto").addEventListener("change",async()=>{ const j=await api("/api/vision/config",{qr_auto:$("#vQrAuto").checked}); if(j&&j.ok) vRenderCal(j.cal); });
+$("#vRedetectar").addEventListener("click",async()=>vMostrar(await api("/api/vision/detectar",{})));
+$("#vACart").addEventListener("click",()=>{ if(!V.obj) return toast("Primero elegí un punto",true); $("#bx").value=V.obj.x; $("#by").value=V.obj.y; $("#bz").value=V.obj.z; toast("Copiado a Cartesiano"); });
+$("#vForzar").addEventListener("click",async()=>{ if(!V.forzado) return; if(!confirm(`El cálculo dice que no se puede agarrar.\n¿Agarrar igual el centro de la caja (X ${V.forzado.x}, Y ${V.forzado.y}, Z ${V.forzado.z})?`)) return; const j=await brazo("agarrar",V.forzado); if(j&&j.ok) toast("Agarrar igual: enviado"); });
+$("#vAgarrar").addEventListener("click",async()=>{ if(!V.obj) return toast("Primero elegí un punto",true); const j=await brazo("agarrar",V.obj); if(j&&j.ok) toast("Agarrar: enviado"); });
+$$("#nav button[data-tab]").forEach(b=>b.addEventListener("click",()=>{ if(b.dataset.tab==="vision"){ if(!$("#visImg").src) $("#visImg").src="/video_feed"; vEstado(); } }));
+setInterval(()=>{ if($("#tab-vision").classList.contains("on")) vEstado(); },2000);
+// ---------------------------------------------------------------- misión
+const M_CAMPOS=["vel","pulso_ms","pulso_min_ms","espera_ms","tol_px","caja_mitad_mm","avance_qr_mm"];
+function mRender(j){
+  if(!j||!j.ok) return;
+  const e=j.estado, f=$("#mFase");
+  f.textContent=e.fase; f.style.color=e.fase==="terminada"?"var(--ok)":(e.fase==="falló"||e.fase==="abortada")?"var(--err)":(e.activa?"var(--warn,#f2a93b)":"");
+  $("#mDet").textContent=e.detalle||"";
+  $("#mLog").textContent=(e.log||[]).join("\n"); $("#mLog").scrollTop=1e9;
+  $("#mIniciar").disabled=!!e.activa;
+  for(const k of M_CAMPOS){ const i=$("#m_"+k); if(document.activeElement!==i) i.value=j.cfg[k]; }
+  $("#m_qr_obligatorio").checked=!!j.cfg.qr_obligatorio;
+  $("#m_dejar").checked=!!j.cfg.dejar;
+  $("#m_avance_linea").checked=!!j.cfg.avance_linea;
+  $("#m_enfocar_caja").checked=!!j.cfg.enfocar_caja;
+  if(document.activeElement!==$("#m_posiciones")) $("#m_posiciones").value=j.cfg.posiciones||"";
+  if(document.activeElement!==$("#m_cajas_pos")) $("#m_cajas_pos").value=j.cfg.cajas_pos||"";
+  if(document.activeElement!==$("#m_caja_n")) $("#m_caja_n").value=j.cfg.caja_n;
+}
+async function mEstado(){ mRender(await api("/api/mision")); }
+$("#mIniciar").addEventListener("click",async()=>{ const j=await api("/api/mision",{accion:"iniciar"}); mRender(j); if(j&&j.ok) toast("Misión iniciada"); });
+$("#mAbortar").addEventListener("click",async()=>{ mRender(await api("/api/mision",{accion:"abortar"})); });
+$("#vEnfocar").addEventListener("click",async()=>{ try{ await fetch("/api/cam/enfocar",{method:"POST"}); }catch(e){} });
+$("#mGuardar").addEventListener("click",async()=>{ const cfg={qr_obligatorio:$("#m_qr_obligatorio").checked,dejar:$("#m_dejar").checked,avance_linea:$("#m_avance_linea").checked,enfocar_caja:$("#m_enfocar_caja").checked,posiciones:$("#m_posiciones").value.trim(),cajas_pos:$("#m_cajas_pos").value.trim().toLowerCase(),caja_n:+$("#m_caja_n").value}; for(const k of M_CAMPOS) cfg[k]=+$("#m_"+k).value;
+  const j=await api("/api/mision",{accion:"config",cfg}); mRender(j); if(j&&j.ok) toast("Guardado"); });
+setInterval(()=>{ if($("#tab-vision").classList.contains("on")) mEstado(); },1000);
+
+$("#btnIk").addEventListener("click",()=>ik(false));
+$("#bAgarrar").addEventListener("click",async()=>{ const j=await brazo("agarrar",{x:+$("#bx").value,y:+$("#by").value,z:+$("#bz").value}); if(j&&j.ok) toast("Agarrar: enviado"); });
+$("#bDejar").addEventListener("click",async()=>{ const j=await brazo("dejar",{n:+$("#bCajaN").value}); if(j&&j.ok) toast("Dejar en caja: enviado"); });
+$("#bTomarCaja").addEventListener("click",async()=>{ const j=await brazo("tomar_caja",{n:+$("#bCajaN").value}); if(j&&j.ok) toast("Tomar de la caja: enviado"); });
+$("#btnIkEnviar").addEventListener("click",()=>ik(true));
+$("#btnIkDesdeSliders").addEventListener("click",()=>{ const k=armFK(ARM); $("#bx").value=Math.round(k.x); $("#by").value=Math.round(k.y); $("#bz").value=Math.round(k.z); });
+
+// Cinemática directa (misma convención que el firmware)
+function armFK(a){
+  const v=S.valores, sh=v.br_hom_inv?-1:1, sc=v.br_codo_inv?-1:1;
+  const kh=(v.br_hom_r90||90)/90, kc=(v.br_codo_r90||90)/90;     // grados de servo por grado real
+  const q1=sh*(a.hombro-v.br_hom_cero)/kh*D2R, q2=sc*(a.codo-v.br_codo_cero)/kc*D2R;
+  const H=v.br_h_suelo+v.br_h_nema+v.br_dz_hombro;
+  const Sh=[v.br_dx_hombro,H];
+  const E=[Sh[0]+v.br_eslabon1*Math.cos(q1), Sh[1]+v.br_eslabon1*Math.sin(q1)];
+  const T=[E[0]+v.br_eslabon2*Math.cos(q1+q2), E[1]+v.br_eslabon2*Math.sin(q1+q2)];
+  const dy=v.br_dy_pinza||0, cb=Math.cos(a.base*D2R), sb=Math.sin(a.base*D2R);   // dy = corrimiento lateral de la pinza
+  return {S:Sh,E,T,q1,q2,x:T[0]*cb-dy*sb,y:T[0]*sb+dy*cb,z:T[1]};
+}
+function drawArm(){
+  const c=$("#armCanvas"); if(!c||S.valores.br_eslabon1===undefined) return;
+  const g=c.getContext("2d"), W=c.width, Hc=c.height, v=S.valores;
+  const L1=v.br_eslabon1, L2=v.br_eslabon2, reach=L1+L2, hs=v.br_h_suelo, hn=v.br_h_nema;
+  const k=armFK(ARM), Hh=k.S[1];
+  const rMin=Math.min(-60,k.T[0]-30,k.E[0]-30), rMax=v.br_dx_hombro+reach+30, zMax=Math.max(Hh+reach,hs+hn)+30;
+  const sc=Math.min((W-30)/(rMax-rMin),(Hc-40)/zMax), ox=15-rMin*sc, oy=Hc-22;
+  const P=(r,z)=>[ox+r*sc, oy-z*sc];
+  g.clearRect(0,0,W,Hc);
+  g.strokeStyle="#1e252d"; g.lineWidth=1; g.font="11px monospace"; g.fillStyle="#5d6a77";
+  for(let r=Math.ceil(rMin/50)*50;r<=rMax;r+=50){ const[x]=P(r,0); g.beginPath(); g.moveTo(x,8); g.lineTo(x,oy); g.stroke(); if(r%100===0) g.fillText(r,x-8,oy+14); }
+  for(let z=50;z<=zMax;z+=50){ const[,y]=P(0,z); g.beginPath(); g.moveTo(8,y); g.lineTo(W-8,y); g.stroke(); if(z%100===0) g.fillText(z,10,y-3); }
+  g.fillStyle="#27313b"; g.fillRect(0,oy,W,6);
+  // soporte piso -> base del NEMA
+  g.strokeStyle="#33404c"; g.lineWidth=2; g.setLineDash([3,4]); g.beginPath(); g.moveTo(...P(0,0)); g.lineTo(...P(0,hs)); g.stroke(); g.setLineDash([]);
+  // NEMA (42 mm de ancho)
+  const [nx,ny]=P(-21,hs+hn); g.fillStyle="#2b3540"; g.fillRect(nx,ny,42*sc,hn*sc); g.strokeStyle="#5d6a77"; g.lineWidth=1; g.strokeRect(nx,ny,42*sc,hn*sc);
+  if(hn*sc>14){ g.fillStyle="#8694a3"; g.fillText("NEMA",nx+3,ny+13); }
+  // pieza hasta el hombro (dx, dz)
+  g.strokeStyle="#5d6a77"; g.lineWidth=5; g.lineCap="round"; g.beginPath(); g.moveTo(...P(0,hs+hn)); g.lineTo(...P(v.br_dx_hombro,hs+hn)); g.lineTo(...P(...k.S)); g.stroke();
+  // alcance
+  g.strokeStyle="#5aa9ff33"; g.lineWidth=1; g.setLineDash([4,5]); g.beginPath(); g.arc(...P(...k.S),reach*sc,0,2*Math.PI); g.stroke(); g.setLineDash([]);
+  // eslabones
+  g.strokeStyle="#f2a93b"; g.lineWidth=10; g.beginPath(); g.moveTo(...P(...k.S)); g.lineTo(...P(...k.E)); g.stroke();
+  g.strokeStyle="#ffcf7a"; g.lineWidth=8; g.beginPath(); g.moveTo(...P(...k.E)); g.lineTo(...P(...k.T)); g.stroke();
+  for(const q of [k.S,k.E]){ g.fillStyle="#0e1115"; g.beginPath(); g.arc(...P(...q),6,0,7); g.fill(); g.strokeStyle="#d9e0e7"; g.lineWidth=2; g.stroke(); }
+  // pinza
+  const open=Math.abs(ARM.gripper-v.br_grip_cerrado)/Math.max(1,Math.abs(v.br_grip_abierto-v.br_grip_cerrado));
+  const ta=k.q1+k.q2, [px,py]=P(...k.T); g.strokeStyle="#3ecf8e"; g.lineWidth=3;
+  for(const s of [1,-1]){ const a=-ta+s*(0.15+0.5*open); g.beginPath(); g.moveTo(px,py); g.lineTo(px+16*Math.cos(a),py+16*Math.sin(a)); g.stroke(); }
+  // textos
+  g.fillStyle="#d9e0e7"; g.font="12px monospace";
+  g.fillText(`punta: x=${k.x.toFixed(0)} y=${k.y.toFixed(0)} z=${k.z.toFixed(0)} mm   (r=${k.T[0].toFixed(0)})`,14,20);
+  g.fillStyle="#8694a3"; g.fillText(`q1=${(k.q1/D2R).toFixed(0)}°  q2=${(k.q2/D2R).toFixed(0)}°`,14,36);
+  if(k.T[1]<0){ g.fillStyle="#ef5350"; g.fillText("¡la punta queda bajo el cero de Z!",14,52); }
+  else if(k.T[1]<hs){ g.fillStyle="#f2a93b"; g.fillText("punta por debajo de la base del NEMA (¿choca con el carro?)",14,52); }
+  // vista superior
+  const cx=W-70, cy=70, R=52;
+  g.fillStyle="#0e1115"; g.beginPath(); g.arc(cx,cy,R+8,0,7); g.fill();
+  g.strokeStyle="#27313b"; g.lineWidth=1; g.beginPath(); g.arc(cx,cy,R,0,7); g.stroke();
+  const pt=(a,rr)=>[cx+rr*Math.cos(a*D2R), cy-rr*Math.sin(a*D2R)];
+  g.strokeStyle="#ef535055"; g.beginPath(); g.moveTo(cx,cy); g.arc(cx,cy,R,-v.br_base_max*D2R,-v.br_base_min*D2R,true); g.closePath(); g.stroke();
+  g.strokeStyle="#33404c"; g.beginPath(); g.moveTo(...pt(0,R-6)); g.lineTo(...pt(0,R+6)); g.stroke();
+  g.fillStyle="#5d6a77"; g.font="10px monospace"; g.fillText("0°",cx+R-4,cy-6); g.fillText("superior",cx-24,cy+R+20);
+  g.strokeStyle="#f2a93b"; g.lineWidth=3; g.beginPath(); g.moveTo(cx,cy); g.lineTo(...pt(ARM.base,R)); g.stroke();
+  const e=BT.online?BT.tel.enc:null;
+  if(e!=null){ g.strokeStyle="#3ecf8e"; g.lineWidth=2; g.beginPath(); g.moveTo(cx,cy); g.lineTo(...pt(e,R-4)); g.stroke(); }
+  g.fillStyle="#d9e0e7"; g.beginPath(); g.arc(cx,cy,3,0,7); g.fill();
+}
+function renderBrazo(j){
+  const b=j.brazo_tel||{}, on=!!j.brazo_online; BT.online=on; BT.tel=b;
+  $("#chipBrazo").className="chip "+(on?"ok":"bad");
+  $("#brazoEdad").textContent=on?"":(j.brazo_tel_edad!=null?`(hace ${fmtAgo(j.brazo_tel_edad)})`:"(nunca)");
+  $("#bOnline").textContent=on?"online":(j.brazo_tel_edad!=null?`offline (hace ${fmtAgo(j.brazo_tel_edad)})`:"nunca conectado");
+  $("#bOnline").style.color=on?"var(--ok)":"var(--err)";
+  const f=(x,d=1)=>x==null?"—":Number(x).toFixed(d);
+  $("#bMot").textContent=!on?"—":(b.mot?(b.drv?"habilitado":"armado (bobinas en reposo)"):"deshabilitado");
+  $("#bSv").textContent=!on?"—":(b.sv?"energizados":"sueltos");
+  $("#bMag").textContent=!on?"—":`${b.mag} · AGC ${b.agc}`;
+  $("#bMag").style.color=on&&b.mag!=="ok"?"var(--err)":"";
+  $("#bTarea").textContent=!on?"—":(b.t+(b.mov?" · moviendo":""));
+  $("#bEnc").textContent=!on||b.enc==null?"—":f(b.enc)+"°";
+  $("#bPasosDeg").textContent=!on?"—":`${f(b.b)}° → ${f(b.bo)}°`;
+  $("#bDif").textContent=!on||b.enc==null?"—":(()=>{ let d=b.enc-b.b; while(d>180)d-=360; while(d<=-180)d+=360; return (d>=0?"+":"")+d.toFixed(1)+"°"; })();
+  $("#bPasos").textContent=!on?"—":`${b.p} / ${b.po}`;
+  $("#bRaw").textContent=!on?"—":`${b.raw} · ${b.agc}`;
+  $("#brazoEstado").textContent=j.brazo_estado?`${j.brazo_estado} (hace ${fmtAgo(j.brazo_edad)})`:"—";
+  if($("#tab-vision").classList.contains("on")) drawArm();
+}
+
+// ---------------------------------------------------------------- telemetría / poll
+function renderIR(bits, ok){
+  const labels=["IZQ","CEN","DER"];  // 3 sensores: 34 / 35 (OUT3) / 39
+  $$(".irlive").forEach(box=>{
+    if(!box.children.length) labels.forEach(l=>box.append(el("div",{},`<b>·</b>${l}`)));
+    box.classList.toggle("off",!ok);
+    [...box.children].forEach((d,i)=>{ const on=ok && bits && bits[i]==="1"; d.classList.toggle("on",on); d.firstChild.textContent=on?"■":"□"; });
+  });
+}
+function renderWheels(pw){
+  const svg=$("#wheelSvg"); const pos={DI:[20,8],DD:[180,8],TI:[20,80],TD:[180,80]}; const idx={DI:0,TI:1,DD:2,TD:3};
+  let s=`<rect x="70" y="14" width="100" height="122" rx="10" fill="#1b2129" stroke="#33404c"/><path d="M120 2 l8 10 h-16z" fill="#f2a93b"/>`;
+  for(const[w,[x,y]] of Object.entries(pos)){
+    const v=pw?pw[idx[w]]:0, a=Math.abs(v)/255, col=v>0?`rgba(62,207,142,${0.25+0.75*a})`:v<0?`rgba(242,169,59,${0.25+0.75*a})`:"#27313b";
+    s+=`<rect x="${x}" y="${y}" width="40" height="62" rx="6" fill="${col}" stroke="#33404c"/>`;
+    s+=`<text x="${x+20}" y="${y+24}" text-anchor="middle" font-family="monospace" font-size="11" fill="#d9e0e7" font-weight="700">${w}</text>`;
+    s+=`<text x="${x+20}" y="${y+44}" text-anchor="middle" font-family="monospace" font-size="13" fill="#fff">${v>0?"▲":v<0?"▼":"·"}${Math.abs(v)||""}</text>`;
+  }
+  svg.innerHTML=s;
+}
+function fmtUp(s){ if(s==null) return "—"; const m=Math.floor(s/60); return m?`${m} min ${s%60} s`:`${s} s`; }
+function setLive(key,val){ $$(`[data-live="${key}"]`).forEach(e=>e.textContent=val); }
+
+const logBox=$("#log");
+function addLog(ev){
+  const d=el("div"); d.dataset.o=ev.o;
+  const bad=/error|fallo|invalido|inválid|failsafe|perdida|NO /i.test(ev.x);
+  d.innerHTML=`<span class="t">${ev.t}</span> <span class="o ${ev.o}">${ev.o}</span> <span class="${bad?"err":""}"></span>`;
+  d.lastChild.textContent=ev.x;
+  if($("#logSoloRobot").checked && ev.o!=="robot") d.style.display="none";
+  const stick=logBox.scrollTop+logBox.clientHeight>=logBox.scrollHeight-20;
+  logBox.append(d); while(logBox.children.length>400) logBox.firstChild.remove();
+  if(stick) logBox.scrollTop=logBox.scrollHeight;
+}
+$("#logSoloRobot").addEventListener("change",e=>$$("#log > div").forEach(d=>d.style.display=(e.target.checked&&d.dataset.o!=="robot")?"none":""));
+$("#btnLogClear").addEventListener("click",()=>logBox.innerHTML="");
+
+let polling=false;
+async function poll(){
+  if(polling) return; polling=true;
+  try{
+    const r=await fetch("/api/estado?desde="+S.lastEv); const j=await r.json();
+    $("#chipBroker").className="chip "+(j.mqtt?"ok":"bad");
+    $("#chipRobot").className="chip "+(j.online?"ok":"bad");
+    $("#robotEdad").textContent=j.online?"":(j.tel_edad!=null?`(hace ${fmtAgo(j.tel_edad)})`:"(nunca)");
+    S.online=j.online; S.tel=j.tel||{};
+    const t=S.tel;
+    $("#chipModo").textContent=j.online?(t.m+(t.s&&t.s!=="-"?" · "+t.s:"")):"OFFLINE";
+    $("#chipRssi").textContent=j.online?`${t.rssi} dBm`:"— dBm";
+    renderIR(t.ir,j.online); setLive("irraw",j.online?t.ir:"");
+    const d=j.online?t.d:null;
+    $("#distBig").textContent=d==null?"—":(d>=999?"∞":d);
+    $("#distSv").textContent=j.online&&t.sv>=0?`servo ${t.sv}°`:"";
+    $("#distBar").style.width=d==null?"0":Math.min(100,(d>=999?100:d))+"%";
+    $("#distBar").style.background=d!=null&&d<(S.valores.dist_obs||0)?"var(--err)":"var(--ok)";
+    $("#distMark").style.left=Math.min(100,S.valores.dist_obs||0)+"%";
+    renderWheels(j.online?t.pw:null);
+    setLive("m",j.online?t.m:"—"); setLive("s",j.online?t.s:"—"); setLive("dec",j.online?t.dec:"—"); setLive("dir",j.online?t.dir:"—");
+    setLive("d",d==null?"—":(d>=999?"sin eco":d+" cm")); setLive("sv",j.online&&t.sv>=0?t.sv+"°":"—");
+    setLive("up",j.online?fmtUp(t.up):"—"); setLive("heap",j.online?Math.round(t.heap/1024)+" kB":"—");
+    for(const ev of j.eventos){ addLog(ev); S.lastEv=ev.id; }
+    const rj=JSON.stringify([j.robot_params||{},j.brazo_params||{}]);
+    if(rj!==S.robotJson){ S.robotJson=rj; S.robot={...(j.robot_params||{}),...(j.brazo_params||{})}; updateBadges(); }
+    $("#stRobotCfg").textContent=(j.robot_params_edad!=null?`chasis hace ${fmtAgo(j.robot_params_edad)}`:"chasis sin recibir")+" · "+(j.brazo_params_edad!=null?`brazo hace ${fmtAgo(j.brazo_params_edad)}`:"brazo sin recibir");
+    const bj=JSON.stringify(j.barrido); if(bj!==S._bj){ S._bj=bj; S.barrido=j.barrido; }
+    if($("#tab-sensado").classList.contains("on")) drawRadar();
+    const sb=$("#saveBox"); sb.classList.toggle("dirty",j.sin_guardar);
+    $("#saveTxt").textContent=j.sin_guardar?"● Cambios sin guardar":(j.guardado?"Guardado "+j.guardado.slice(11,16):"Sin guardar nunca");
+    $("#stGuardado").textContent=j.guardado||"nunca";
+    $("#autoEnviar").checked=j.auto_enviar;
+    renderBrazo(j);
+  }catch(e){
+    $("#chipBroker").className="chip bad"; $("#chipRobot").className="chip bad"; $("#chipModo").textContent="SIN SERVIDOR"; $("#chipBrazo").className="chip bad"; console.error(e);
+  }finally{ polling=false; }
+}
+function fmtAgo(s){ if(s==null) return "—"; if(s<60) return Math.round(s)+" s"; if(s<3600) return Math.round(s/60)+" min"; return Math.round(s/3600)+" h"; }
+
+// ---------------------------------------------------------------- init
+loadParams().then(()=>{
+  try{ let t=localStorage.getItem("rb_tab"); if(t==="brazo") t="vision"; if(t) $(`#nav button[data-tab="${t}"]`)?.click(); }catch(e){}
+});
+renderWheels(null); renderIR(null,false);
+setInterval(poll,300); poll();
+</script>
+</body>
+</html>

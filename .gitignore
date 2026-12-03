@@ -39,3 +39,14 @@ hardware/stl/
 # ===== Soporte del teléfono viejo (Moto G7, cama + ganchos): reemplazado por C1g =====
 hardware/modelos/soportes/C2a_cama_plana.*
 hardware/modelos/soportes/C2d_gancho_x5.*
+
+# ===== Esquematico KiCad viejo (enero 2026), reemplazado por rastrobot.kicad_sch =====
+hardware/electronica/Esquemático circuito.*
+hardware/electronica/Esquema Conexiones.pdf
+hardware/electronica/as5600.kicad_sym
+hardware/electronica/BMS.kicad_sym
+hardware/electronica/bucks.kicad_sym
+hardware/electronica/BMS.pretty/
+hardware/electronica/kicad_TCRT5000_5ch_lib/
+hardware/electronica/fp-lib-table
+hardware/electronica/conexiones_proyecto_robot.xlsx

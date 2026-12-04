@@ -32,21 +32,21 @@ desktop.ini
 .vscode/
 .idea/
 
-# ===== Duplicados de hardware/modelos (borrar estas carpetas a mano) =====
-hardware/cad/
-hardware/stl/
+# ===== Duplicados de PLANOS/modelos (borrar estas carpetas a mano) =====
+PLANOS/cad/
+PLANOS/stl/
 
 # ===== Soporte del teléfono viejo (Moto G7, cama + ganchos): reemplazado por C1g =====
-hardware/modelos/soportes/C2a_cama_plana.*
-hardware/modelos/soportes/C2d_gancho_x5.*
+PLANOS/modelos/soportes/C2a_cama_plana.*
+PLANOS/modelos/soportes/C2d_gancho_x5.*
 
 # ===== Esquematico KiCad viejo (enero 2026), reemplazado por rastrobot.kicad_sch =====
-hardware/electronica/Esquemático circuito.*
-hardware/electronica/Esquema Conexiones.pdf
-hardware/electronica/as5600.kicad_sym
-hardware/electronica/BMS.kicad_sym
-hardware/electronica/bucks.kicad_sym
-hardware/electronica/BMS.pretty/
-hardware/electronica/kicad_TCRT5000_5ch_lib/
-hardware/electronica/fp-lib-table
-hardware/electronica/conexiones_proyecto_robot.xlsx
+PLANOS/electronica/Esquemático circuito.*
+PLANOS/electronica/Esquema Conexiones.pdf
+PLANOS/electronica/as5600.kicad_sym
+PLANOS/electronica/BMS.kicad_sym
+PLANOS/electronica/bucks.kicad_sym
+PLANOS/electronica/BMS.pretty/
+PLANOS/electronica/kicad_TCRT5000_5ch_lib/
+PLANOS/electronica/fp-lib-table
+PLANOS/electronica/conexiones_proyecto_robot.xlsx

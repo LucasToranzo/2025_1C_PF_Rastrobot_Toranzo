@@ -4,7 +4,7 @@
 
 📄 **Brief del proyecto:** [Brief del proyecto - Rastrobot - Lucas Toranzo.pdf](INFORMES/Brief%20del%20proyecto%20-%20Rastrobot%20-%20Lucas%20Toranzo.pdf) — qué es el robot, para qué sirve y cómo funciona, explicado sin contenido técnico.
 
-**Link al video del robot en acción: ** https://youtu.be/E67zNxqPKug?feature=shared
+**Link al video del robot en acción:** https://youtu.be/E67zNxqPKug?feature=shared
 
 
 **Tipo:** PF

@@ -11,11 +11,11 @@
 **Año:** 2025 — **Cuatrimestre:** 1C
 
 **Carrera:** Ingeniería Mecatrónica
-/n
+
 **Materia / Curso:** Proyecto en Ingeniería Mecatrónica
-/n
+
 **Docente / Cátedra:** Ing. Ezequiel Blanca · Ing. Cristian Lukaszewicz · Ing. Juan Szombach
-/n
+
 **Autor/es:** TORANZO, Lucas Martín
 
 ---

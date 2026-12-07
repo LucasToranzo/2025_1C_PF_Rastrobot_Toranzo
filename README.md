@@ -23,13 +23,13 @@
 ## Introducción / Objetivo
 
 **Contexto:**
-En depósitos, e-commerce, talleres y hospitales gran parte del tiempo operativo se va en trasladar cajas livianas entre estanterías y puntos de despacho (*picking*). Es una tarea repetitiva, de bajo valor agregado y propensa a errores de identificación.
+en depósitos, e-commerce, talleres y hospitales gran parte del tiempo operativo se va en trasladar cajas livianas entre estanterías y puntos de despacho (*picking*). Es una tarea repetitiva, de bajo valor agregado y propensa a errores de identificación.
 
 **Problema a resolver:**
-Automatizar el recorrido, la identificación de la posición y la toma de cajas pequeñas sin infraestructura costosa, con un vehículo económico que se pueda reconfigurar.
+automatizar el recorrido, la identificación de la posición y la toma de cajas pequeñas sin infraestructura costosa, con un vehículo económico que se pueda reconfigurar.
 
 **Objetivo general:**
-Desarrollar un vehículo autónomo que siga un circuito marcado en el piso, se detenga en las estaciones, confirme la posición leyendo un código QR, localice la caja con visión artificial y la tome con un brazo robótico para depositarla en su caja trasera.
+desarrollar un vehículo autónomo que siga un circuito marcado en el piso, se detenga en las estaciones, confirme la posición leyendo un código QR, localice la caja con visión artificial y la tome con un brazo robótico para depositarla en su caja trasera.
 
 **Objetivos específicos:**
 - Navegación por seguimiento de línea con esquive de obstáculos.
@@ -57,10 +57,10 @@ Desarrollar un vehículo autónomo que siga un circuito marcado en el piso, se d
 ## Brief
 
 **One-liner:**
-Robot logístico autónomo que recorre un circuito, identifica estaciones por QR y toma cajas con un brazo guiado por visión, para automatizar el *picking* liviano a bajo costo.
+robot logístico autónomo que recorre un circuito, identifica estaciones por QR y toma cajas con un brazo guiado por visión, para automatizar el *picking* liviano a bajo costo.
 
 **Elevator pitch:**
-Este proyecto **Rastrobot – Robotito** (tipo **PF**, **2025 1C**) resuelve **el traslado y la recolección manual de cajas livianas** mediante **un carro omnidireccional que sigue líneas, lee códigos QR y toma cajas con un brazo robótico de 3 GDL**.
+este proyecto **Rastrobot – Robotito** (tipo **PF**, **2025 1C**) resuelve **el traslado y la recolección manual de cajas livianas** mediante **un carro omnidireccional que sigue líneas, lee códigos QR y toma cajas con un brazo robótico de 3 GDL**.
 Está orientado a **depósitos, e-commerce, talleres y hospitales** y permite **ejecutar misiones de recolección sin intervención humana desde un panel web**.
 Se implementa con **dos ESP32, MQTT sobre TLS, Python/Flask y OpenCV** y se valida mediante **misiones completas sobre un circuito con estaciones y tarimas**.
 

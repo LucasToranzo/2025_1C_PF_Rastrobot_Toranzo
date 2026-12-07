@@ -96,7 +96,8 @@ Se implementa con **dos ESP32, MQTT sobre TLS, Python/Flask y OpenCV** y se vali
 - **Próximos pasos:** circuito de 3 estaciones con varias cajas, cierre en zona de carga y vuelta al inicio.
 
 ### Demo rápida
-- **Video / GIF:** `MULTIMEDIA/`
+- **Video:** https://youtu.be/E67zNxqPKug?feature=shared
+
 - **Instrucciones express:**
   1) Encender el robot y esperar que los dos ESP32 se conecten al broker.
   2) Abrir el panel en `http://<IP-de-la-PC>:5000` y la cámara del celular en `/cam`.

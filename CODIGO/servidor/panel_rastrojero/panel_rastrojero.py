@@ -145,6 +145,8 @@ PARAMS_CHASIS = [
     _p("obs_accion", "objetos", "Al detectar obstáculo", 1, 0, 1, "sel", ops={"0": "Detener y esperar", "1": "Esquivar"}),
     _p("obs_confirma", "objetos", "Lecturas seguidas para confirmar obstáculo", 2, 1, 10,
        ayuda="Lecturas consecutivas del HC por debajo de la distancia antes de frenar (filtra ecos sueltos)."),
+    _p("obs_activo", "objetos", "Detectar obstáculos", 1, 0, 1, "bool",
+       ayuda="Desactivado = el carro ignora el ultrasonido (no frena ni esquiva). La misión lo apaga sola rumbo al tótem de carga."),
     _p("obs_t_libre", "objetos", "Tiempo despejado para reanudar (modo esperar)", 1000, 100, 10000, unidad="ms"),
     _p("qr_timeout", "objetos", "Espera de QR en marca (0 = sin límite)", 8000, 0, 60000, unidad="ms"),
     _p("marca_espera", "objetos", "Espera tras QR (0 = botón Continuar)", 1500, 0, 60000, unidad="ms"),
@@ -164,8 +166,12 @@ PARAMS_CHASIS = [
     _p("esq_t_min_par", "esquive", "4 · Tramo paralelo mínimo", 300, 0, 10000, unidad="ms"),
     _p("esq_t_max_par", "esquive", "4 · Tramo paralelo máximo (si no termina, frena)", 10000, 1000, 30000, unidad="ms"),
     _p("esq_t_vuelta", "esquive", "5 · Giro der hacia la línea", 700, 0, 5000, unidad="ms"),
-    _p("esq_t_buscar", "esquive", "5 · Avance máximo buscando la línea", 3000, 0, 15000, unidad="ms"),
-    _p("esq_t_cruce", "esquive", "5 · Tope para cruzar la línea antes de alinear", 1500, 0, 5000, unidad="ms"),
+    _p("esq_vel_vuelta", "esquive", "5 · Velocidad al buscar y cruzar la línea", 45, 20, 100, unidad="%",
+       ayuda="% del PWM de avance. Más bajo = no se pasa de la línea al volver. Si lo bajás, subí el avance máximo."),
+    _p("esq_t_buscar", "esquive", "5 · Avance máximo buscando la línea", 6000, 0, 15000, unidad="ms"),
+    _p("esq_t_cruce", "esquive", "5 · Tope para cruzar la línea antes de alinear", 3000, 0, 8000, unidad="ms"),
+    _p("esq_ignora_marca", "esquive", "5 · Ignorar marcas después de esquivar", 3000, 0, 10000, unidad="ms",
+       ayuda="Tras volver a la línea, durante este tiempo los 3 IR en negro no cuentan como marca."),
     _p("esq_pausa", "esquive", "Pausa entre fases", 150, 0, 2000, unidad="ms"),
     # --- servo + ultrasonido -----------------------------------------------------
     _p("sv_centro", "servo", "Servo centro", 90, 0, 180, unidad="°"),
@@ -217,8 +223,11 @@ PARAMS_BRAZO = [
        ayuda="Jog + tiene que girar ANTIHORARIO visto desde arriba."),
     _p("br_vel_base", "brazo_nema", "Velocidad de la base", 45, 1, 360, unidad="°/s"),
     _p("br_acc_base", "brazo_nema", "Aceleración de la base", 90, 1, 1000, unidad="°/s²"),
-    _p("br_base_min", "brazo_nema", "Base mínimo", -90, -180, 180, unidad="°"),
-    _p("br_base_max", "brazo_nema", "Base máximo", 90, -180, 180, unidad="°"),
+    _p("br_base_min", "brazo_nema", "Base mínimo (horario, −)", -180, -180, 180, unidad="°",
+       ayuda="Lado horario (−): la base puede girar hasta acá. Para ir a la derecha o a la caja de atrás siempre gira en sentido horario."),
+    _p("br_base_max", "brazo_nema", "Base máximo (antihorario, + · tope por cables)", 72, -180, 73, unidad="°",
+       ayuda="TOPE DE SEGURIDAD: antihorario (+) nunca más de 73° porque tironea los cables del NEMA. "
+             "El panel no deja pasar de 73 y el firmware tampoco (ni con 'libre')."),
     _p("br_enc_cero", "brazo_nema", "Cero del encoder (raw 0-4095)", 0, 0, 4095,
        ayuda="Se carga solo con el botón 'Fijar cero del encoder acá'."),
     _p("br_enc_inv", "brazo_nema", "Invertir sentido del encoder", 0, 0, 1, "bool",
@@ -567,6 +576,25 @@ def _envolver180(d):
     return d
 
 
+BASE_MAX_DURO = 73.0   # tope antihorario por los cables del NEMA (igual que BASE_MAX_DURO del firmware)
+
+
+def _base_max_ef(v):
+    return min(float(v["br_base_max"]), BASE_MAX_DURO)
+
+
+def _base_en_rango(d, v):
+    """Misma cuenta que baseEnRango() del firmware: lleva el ángulo al equivalente dentro de
+    [br_base_min, tope] sin dar la vuelta por el lado antihorario (-180 queda en -180, no +180)."""
+    d = _envolver180(d)
+    mn, mx = float(v["br_base_min"]), _base_max_ef(v)
+    if d > mx and d - 360.0 >= mn - 0.05:
+        d -= 360.0
+    elif d < mn and d + 360.0 <= mx + 0.05:
+        d += 360.0
+    return d
+
+
 def ik_brazo(x, y, z):
     """Devuelve (angulos, error, nota). Si el error es de límites, igual devuelve los ángulos.
     Misma cuenta que ikCalcular() del firmware:
@@ -595,7 +623,7 @@ def ik_brazo(x, y, z):
         if rt < 1 and abs(dy) < 0.5:
             base = 0.0
         else:
-            base = round(_envolver180(math.degrees(phi - math.atan2(dy, sgn * rp))), 1)
+            base = round(_base_en_rango(math.degrees(phi - math.atan2(dy, sgn * rp)), v), 1)
         r = sgn * rp - v["br_dx_hombro"]
         zr = z - H
         d = math.hypot(r, zr)
@@ -617,8 +645,9 @@ def ik_brazo(x, y, z):
             fuera = []
             for j, kmin, kmax in (("base", "br_base_min", "br_base_max"), ("hombro", "br_hom_min", "br_hom_max"),
                                   ("codo", "br_codo_min", "br_codo_max")):
-                if not (v[kmin] - 0.05 <= angs[j] <= v[kmax] + 0.05):
-                    fuera.append(f"{j} {angs[j]}° fuera de [{v[kmin]}, {v[kmax]}]")
+                hi = _base_max_ef(v) if j == "base" else v[kmax]
+                if not (v[kmin] - 0.05 <= angs[j] <= hi + 0.05):
+                    fuera.append(f"{j} {angs[j]}° fuera de [{v[kmin]}, {hi:g}]")
             if not fuera:
                 notas = []
                 if sgn < 0 and not (rt < 1 and abs(dy) < 0.5):
@@ -635,7 +664,7 @@ def limitar_brazo(a):
     v = E.valores
     avisos = []
     g_lo, g_hi = sorted((v["br_grip_abierto"], v["br_grip_cerrado"]))
-    lims = {"base": (v["br_base_min"], v["br_base_max"]), "hombro": (v["br_hom_min"], v["br_hom_max"]),
+    lims = {"base": (v["br_base_min"], _base_max_ef(v)), "hombro": (v["br_hom_min"], v["br_hom_max"]),
             "codo": (v["br_codo_min"], v["br_codo_max"]), "gripper": (g_lo, g_hi)}
     out = {}
     for j, (lo, hi) in lims.items():
@@ -894,6 +923,8 @@ def api_brazo():
         elif modo == "pasos":
             cmd = {"c": "pasos", "n": int(body["n"])}
         elif modo == "base":
+            if float(body["ang"]) > BASE_MAX_DURO + 0.05:   # tope duro: tampoco con 'libre'
+                return jsonify({"ok": False, "error": f"La base no puede pasar de {BASE_MAX_DURO:g}° antihorario (cables del NEMA)"}), 400
             cmd = {"c": "base", "ang": float(body["ang"]), "libre": 1 if body.get("libre") else 0}
         elif modo == "prueba":
             cmd = {"c": "prueba", "grados": float(body.get("grados", 90))}

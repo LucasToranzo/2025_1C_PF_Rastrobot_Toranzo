@@ -90,6 +90,7 @@ main{padding:18px 20px 40px;min-width:0}
 .spacer{flex:1}
 
 /* ---------- d-pad ---------- */
+.mcol{display:flex;flex-direction:column;gap:4px}.mcaja{min-width:128px}
 .pad{display:grid;grid-template-columns:repeat(3,92px);grid-template-rows:repeat(3,72px);gap:10px;justify-content:center;margin:8px 0 14px}
 .pad .btn{flex-direction:column;gap:2px;font-size:12px;border-radius:12px;touch-action:none}
 .pad .btn .g{font-size:22px;line-height:1}
@@ -186,6 +187,7 @@ canvas{display:block;width:100%;background:#0c0f12;border:1px solid var(--line);
     <span class="chip modo mono" id="chipModo">—</span>
     <span class="chip mono" id="chipRssi">— dBm</span>
     <span class="chip" id="chipBrazo"><i></i>Brazo <em id="brazoEdad"></em></span>
+    <span class="chip mono" id="chipBat" title="Batería 5S (medida en el ESP del brazo)"><i></i>Batería —</span>
   </div>
   <div class="savebox" id="saveBox"><span id="saveTxt">—</span><button class="btn sm" id="btnGuardarTop" title="Ctrl+S">Guardar</button></div>
   <button class="estop" id="btnStop" title="Frena todo (tecla Espacio)">STOP<small>ESPACIO</small></button>
@@ -193,19 +195,19 @@ canvas{display:block;width:100%;background:#0c0f12;border:1px solid var(--line);
 
 <div class="layout">
   <nav class="side" id="nav">
-    <button data-tab="traccion" class="on"><span class="ic">✥</span>Tracción</button>
+    <button data-tab="vision" class="on"><span class="ic">◉</span>Brazo y visión</button>
+    <button data-tab="traccion"><span class="ic">✥</span>Tracción</button>
     <button data-tab="ruedas"><span class="ic">◎</span>Ruedas</button>
     <button data-tab="linea"><span class="ic">┃</span>Línea simple</button>
     <button data-tab="lineaobj"><span class="ic">⇢</span>Línea + objetos</button>
     <button data-tab="sensado"><span class="ic">◠</span>Sensado</button>
-    <button data-tab="vision"><span class="ic">◉</span>Brazo y visión</button>
     <div class="sep"></div>
     <button data-tab="params"><span class="ic">≡</span>Parámetros</button>
   </nav>
 
   <main>
     <!-- ================= TRACCIÓN ================= -->
-    <section class="tab on" id="tab-traccion">
+    <section class="tab" id="tab-traccion">
       <div class="tabhead"><h1>Tracción</h1><p>Adelante, atrás, giro en el lugar y movimiento lateral.</p></div>
       <div class="grid2">
         <div class="card">
@@ -336,7 +338,7 @@ canvas{display:block;width:100%;background:#0c0f12;border:1px solid var(--line);
     
 
     <!-- ================= PARÁMETROS ================= -->
-    <section class="tab" id="tab-vision">
+    <section class="tab on" id="tab-vision">
       <div class="tabhead"><h1>Brazo y visión</h1><p>Cámara del celular (Chrome en <span class="mono">/cam</span>) + ESP32 del brazo (NEMA + A4988, encoder AS5600, 3 servos). La calibración de la cámara se guarda en <span class="mono">vision_calib.json</span>.</p></div>
       <div class="statline"><span>Cámara: <b id="vCam">—</b></span><span>Calibración: <b id="vCal">—</b></span><span>Modo del clic: <b id="vModoTxt">apuntar</b></span>
         <span>Brazo: <b id="bOnline">—</b></span>
@@ -348,7 +350,7 @@ canvas{display:block;width:100%;background:#0c0f12;border:1px solid var(--line);
       </div>
       <div style="display:grid;grid-template-columns:minmax(0,1.55fr) minmax(300px,1fr);gap:14px">
         <div class="card">
-          <h3>Imagen <span class="r"><label class="row" style="gap:6px"><input type="radio" name="vModo" value="apuntar" checked><span class="muted">Apuntar</span></label>
+          <h3>Imagen <span class="r" style="display:flex;gap:12px;flex-wrap:wrap;justify-content:flex-end"><label class="row" style="gap:6px"><input type="radio" name="vModo" value="apuntar" checked><span class="muted">Apuntar</span></label>
             <label class="row" style="gap:6px"><input type="radio" name="vModo" value="calib"><span class="muted">Calibrar</span></label>
             <label class="row" style="gap:6px"><input type="radio" name="vModo" value="color"><span class="muted">Detectar por color</span></label></span></h3>
           <img id="visImg" alt="video de la cámara" style="width:100%;border-radius:8px;background:#0e1115;cursor:crosshair;display:block;min-height:200px">
@@ -356,11 +358,61 @@ canvas{display:block;width:100%;background:#0c0f12;border:1px solid var(--line);
           <div class="note"><b>Con el celular (recomendado):</b> en el Chrome del teléfono abrí <span class="mono" id="vCamUrl">http://IP-DE-LA-PC:5000/cam</span>. Apenas lleguen cuadros, la URL de acá pasa sola a <span class="mono">celular</span>. Misma red WiFi, celular cargando y con la rotación automática apagada (si la imagen gira, la calibración deja de valer).<br><b>Con IP Webcam:</b> poné la dirección con <span class="mono">/video</span> al final, por ejemplo <span class="mono">http://192.168.1.55:8080/video</span>.</div>
         </div>
         <div class="card">
-          <h3>Acciones <span class="r muted">brazo + cámara</span></h3>
-          <div class="row"><button class="btn go" id="bMotOn">Habilitar NEMA</button><button class="btn stop" id="bMotOff">Deshabilitar NEMA</button></div>
+          <h3>Control manual <span class="r"><span class="seg" id="segMovV"><button data-v="hold" class="on">Mantener</button><button data-v="pulso">Pulso</button></span></span></h3>
+          <div class="row" id="pulsoRowV" style="display:none;justify-content:center"><span class="muted">Pulso</span><input type="number" id="pulsoMsV" value="1000" min="50" max="10000" step="50"> ms</div>
+          <div class="pad" id="padV" style="grid-template-columns:repeat(3,78px);grid-template-rows:repeat(3,58px);gap:8px;margin:4px 0 8px">
+            <button class="btn" data-dir="giro_izq"><span class="g">↺</span>Girar izq</button>
+            <button class="btn" data-dir="adelante"><span class="g">▲</span>Adelante</button>
+            <button class="btn" data-dir="giro_der"><span class="g">↻</span>Girar der</button>
+            <button class="btn" data-dir="lat_izq"><span class="g">◀</span>Lateral izq</button>
+            <button class="btn st" id="padStopV"><span class="g">■</span>Stop</button>
+            <button class="btn" data-dir="lat_der"><span class="g">▶</span>Lateral der</button>
+            <div></div>
+            <button class="btn" data-dir="atras"><span class="g">▼</span>Atrás</button>
+            <div></div>
+          </div>
+          <div class="kbdhint">Teclas W A S D Q E · Espacio = STOP</div>
+          <div class="row" style="margin-top:10px;border-top:1px solid var(--line);padding-top:10px"><button class="btn go" id="bMotOn">Habilitar NEMA</button><button class="btn stop" id="bMotOff">Deshabilitar NEMA</button></div>
           <div class="row"><button class="btn go" id="bSvOn">Energizar servos</button><button class="btn stop" id="bSvOff">Soltar servos</button></div>
           <div class="row"><button class="btn" id="btnGripAbrir">Abrir pinza</button><button class="btn" id="btnGripCerrar">Cerrar pinza</button><button class="btn" id="btnBrazoHome">Home</button></div>
-          <div class="row" style="margin-top:10px;border-top:1px solid var(--line);padding-top:10px"><button class="btn pri" id="vRedetectar">Detectar caja</button><button class="btn" id="vEnfocar" title="El celular enfoca una vez y deja el enfoque fijo ahí">Enfocar cámara</button><button class="btn go" id="vAgarrar">Agarrar acá</button><button class="btn stop" id="vForzar" style="display:none" title="Agarra el centro de la caja aunque el cálculo diga que no se puede">⚠ Agarrar igual</button></div>
+        </div>
+      </div>
+      <div class="card" style="margin-top:14px">
+        <h3>Misión <span class="r muted">5 estaciones: POS1 · POS2 · POS3 · descarga · carga</span></h3>
+        <div class="row"><button class="btn pri" id="mIniciar">▶ Iniciar misión</button><button class="btn" id="mAbortar">■ Abortar</button>
+          <span class="muted">Fase</span><b id="mFase">—</b><span class="muted" id="mDet"></span></div>
+        <div class="row" style="flex-wrap:wrap;gap:12px;align-items:flex-end">
+          <label class="mcol"><span class="muted"><b>POS1</b> · caja</span><select id="m_caja_1" class="mcaja"></select></label>
+          <label class="mcol"><span class="muted"><b>POS2</b> · caja</span><select id="m_caja_2" class="mcaja"></select></label>
+          <label class="mcol"><span class="muted"><b>POS3</b> · caja</span><select id="m_caja_3" class="mcaja"></select></label>
+          <label class="mcol" title="POS4: marca de descarga. El robot se queda quieto este tiempo"><span class="muted"><b>POS4</b> · descarga (s)</span><input type="number" id="m_descarga_s" min="0" step="1" style="width:100px"></label>
+          <label class="mcol" title="POS5: última marca, zona de carga de batería. Avanza esto por la línea para tocar el tótem. 0 = se queda en la marca"><span class="muted"><b>POS5</b> · carga (mm)</span><input type="number" id="m_avance_carga_mm" min="0" step="5" style="width:100px"></label>
+          <label class="row" style="gap:4px"><input type="checkbox" id="m_dejar"><span class="muted">Dejar en la caja del carro</span></label>
+          <label class="row" style="gap:4px"><span class="muted">n°</span><input type="number" id="m_caja_n" min="1" max="3" style="width:50px"></label>
+        </div>
+        <div class="note">Al iniciar, el brazo se prepara solo (servos, NEMA y base en el 0 del encoder) y recién ahí arranca el carro. Recorre siempre las estaciones en orden; con <b>-</b> en una posición pasa por la marca sin agarrar nada. Cada cambio de caja se guarda solo. STOP aborta todo.</div>
+        <details style="margin-top:6px"><summary class="muted" style="cursor:pointer">Ajustes de la misión</summary>
+        <div class="row" style="flex-wrap:wrap;gap:10px;margin-top:8px">
+          <label class="row" style="gap:4px" title="Antes de buscar la caja en cada posición enfoca la cámara. El resto del recorrido el enfoque queda fijo."><input type="checkbox" id="m_enfocar_caja"><span class="muted">Enfocar al llegar a la tarima</span></label>
+          <label class="row" style="gap:4px" title="Al acercarse a la caja avanza siguiendo la línea (necesita el firmware del carro con linea_ms)"><input type="checkbox" id="m_avance_linea"><span class="muted">Acercarse siguiendo la línea</span></label>
+          <label class="row" style="gap:4px"><input type="checkbox" id="m_qr_obligatorio"><span class="muted">QR obligatorio</span></label>
+          <label class="row" style="gap:4px"><span class="muted">Vel %</span><input type="number" id="m_vel" style="width:64px"></label>
+          <label class="row" style="gap:4px"><span class="muted">Pulso ms</span><input type="number" id="m_pulso_ms" style="width:70px"></label>
+          <label class="row" style="gap:4px"><span class="muted">Pulso mín ms</span><input type="number" id="m_pulso_min_ms" style="width:70px"></label>
+          <label class="row" style="gap:4px"><span class="muted">Espera ms</span><input type="number" id="m_espera_ms" style="width:70px"></label>
+          <label class="row" style="gap:4px"><span class="muted">Tolerancia px</span><input type="number" id="m_tol_px" style="width:60px"></label>
+          <label class="row" style="gap:4px"><span class="muted">Mitad caja mm</span><input type="number" id="m_caja_mitad_mm" style="width:60px"></label>
+          <label class="row" style="gap:4px" title="Demora de la cámara hasta el servidor. Tras frenar, se espera esto antes de mirar la imagen, para no usar un cuadro de cuando el carro todavía se movía. Subilo si la caja se ve bien pero actúa tarde."><span class="muted">Latencia cámara ms</span><input type="number" id="m_cam_lat_ms" step="100" style="width:70px"></label>
+          <label class="row" style="gap:4px" title="Con el QR leído, avanza por la línea este tiempo antes de empezar a buscar la caja. 0 = usa los mm de al lado"><span class="muted">Avance tras QR ms</span><input type="number" id="m_avance_qr_ms" step="100" style="width:70px"></label>
+          <label class="row" style="gap:4px" title="Solo si 'ms' está en 0"><span class="muted">o mm</span><input type="number" id="m_avance_qr_mm" style="width:60px"></label>
+          <button class="btn sm" id="mGuardar">Guardar</button>
+        </div></details>
+        <pre class="mono" id="mLog" style="max-height:180px;overflow:auto;font-size:12px;margin:8px 0 0;white-space:pre-wrap"></pre>
+      </div>
+      <div class="grid2" style="margin-top:14px">
+        <div class="card">
+          <h3>Acciones <span class="r muted">brazo + cámara</span></h3>
+          <div class="row"><button class="btn pri" id="vRedetectar">Detectar caja</button><button class="btn" id="vEnfocar" title="El celular enfoca una vez y deja el enfoque fijo ahí">Enfocar cámara</button><button class="btn go" id="vAgarrar">Agarrar acá</button><button class="btn stop" id="vForzar" style="display:none" title="Agarra el centro de la caja aunque el cálculo diga que no se puede">⚠ Agarrar igual</button></div>
           <div id="vObj" class="note" style="margin-top:0">Hacé clic en la imagen (modo <b>Apuntar</b>) o sobre el objeto (modo <b>Detectar por color</b>).</div>
           <div class="row"><button class="btn sm" id="vACart">Copiar punto a Cartesiano</button></div>
           <div class="row" style="flex-wrap:wrap;gap:8px"><span class="muted">Caja</span>
@@ -374,6 +426,13 @@ canvas{display:block;width:100%;background:#0c0f12;border:1px solid var(--line);
             <span class="muted" title="Cuántos mm menos que el ancho de la caja cierra la pinza (más = aprieta más)">Apriete mm</span><input type="number" id="vApr" style="width:50px">
             <button class="btn sm" id="vCajaG">Guardar</button></div>
           <div class="note">La primera vez elegí <b>Detectar por color</b> arriba de la imagen y hacé clic sobre la caja (guarda el color). Después alcanza con <b>Detectar caja</b>. En el video: violeta = huella de la caja, rojo = borde donde apoya, naranja = dedos. <b>Agarrar igual</b> aparece cuando el cálculo dice que no se puede: agarra el centro de la caja igual (la misión automática nunca lo hace).</div>
+        </div>
+        <div class="card">
+          <h3>QR <span class="r muted">lo lee el server</span></h3>
+          <div class="row"><span class="muted">Último leído</span><b class="mono" id="vQr">—</b></div>
+          <div class="row"><label class="row" style="gap:6px"><input type="checkbox" id="vQrAuto"><span class="muted">Responder solo al robot cuando pide QR</span></label></div>
+          <div class="row"><span class="muted">Texto esperado</span><input type="text" id="vQrEsp" style="flex:1" placeholder="vacío = cualquier QR es posición correcta"><button class="btn sm" id="vQrGuardar">Guardar</button></div>
+          <div class="note">Cuando el robot se para en una marca y pide QR, el server busca un QR en la imagen durante <i>qr_timeout</i>. Si lo lee, contesta <span class="mono">posicion_correcta</span> (o <span class="mono">posicion_incorrecta</span> si no coincide con el esperado).</div>
         </div>
       </div>
       <div class="grid2" style="margin-top:14px">
@@ -445,42 +504,6 @@ canvas{display:block;width:100%;background:#0c0f12;border:1px solid var(--line);
           <div class="row"><span class="muted">Z de agarre</span><input type="number" id="vZ" value="20" style="width:80px"><span class="muted">mm sobre la tarima</span><button class="btn sm" id="vGuardarCfg">Guardar</button></div>
           <div id="vCalMsg" class="note" style="display:none"></div>
         </div>
-      </div>
-      <div class="grid2" style="margin-top:14px">
-        <div class="card">
-          <h3>QR <span class="r muted">lo lee el server</span></h3>
-          <div class="row"><span class="muted">Último leído</span><b class="mono" id="vQr">—</b></div>
-          <div class="row"><label class="row" style="gap:6px"><input type="checkbox" id="vQrAuto"><span class="muted">Responder solo al robot cuando pide QR</span></label></div>
-          <div class="row"><span class="muted">Texto esperado</span><input type="text" id="vQrEsp" style="flex:1" placeholder="vacío = cualquier QR es posición correcta"><button class="btn sm" id="vQrGuardar">Guardar</button></div>
-          <div class="note">Cuando el robot se para en una marca y pide QR, el server busca un QR en la imagen durante <i>qr_timeout</i>. Si lo lee, contesta <span class="mono">posicion_correcta</span> (o <span class="mono">posicion_incorrecta</span> si no coincide con el esperado).</div>
-        </div>
-        <div class="card">
-        <h3>Misión <span class="r muted">una caja por posición → caja del carro</span></h3>
-        <div class="row"><button class="btn pri" id="mIniciar">▶ Iniciar misión</button><button class="btn" id="mAbortar">■ Abortar</button>
-          <span class="muted">Fase</span><b id="mFase">—</b></div>
-        <div class="row"><span class="muted" id="mDet"></span></div>
-        <div class="note">Para cada posición: línea hasta la marca → QR (tiene que ser el de esa posición) → avanza de a pulsos hasta tener la caja entera a la vista y al alcance → agarra → la deja en la caja del carro. Al final, línea hasta la marca final. Si el cálculo dice que no se puede agarrar, se frena y avisa (nunca usa “Agarrar igual”). Antes: brazo con servos energizados y NEMA habilitado, color de la caja elegido y Texto esperado del QR cargado. STOP aborta todo.</div>
-        <div class="row" style="flex-wrap:wrap;gap:10px">
-          <label class="row" style="gap:4px"><span class="muted">Posiciones (QR, en orden)</span><input type="text" id="m_posiciones" style="width:140px" placeholder="POS1,POS2"></label>
-          <label class="row" style="gap:4px" title="Qué caja hay en cada posición (nombres de la lista de cajas), en el mismo orden. Vacío = la caja elegida en Imagen."><span class="muted">Cajas (en orden)</span><input type="text" id="m_cajas_pos" style="width:160px" placeholder="amarilla,gotas"></label>
-          <label class="row" style="gap:4px"><input type="checkbox" id="m_dejar"><span class="muted">Dejar en la caja del carro</span></label>
-          <label class="row" style="gap:4px"><span class="muted">n°</span><input type="number" id="m_caja_n" min="1" max="3" style="width:50px"></label>
-          <label class="row" style="gap:4px" title="Antes de buscar la caja en cada posición enfoca la cámara (unos 10 s). El resto del recorrido el enfoque queda fijo."><input type="checkbox" id="m_enfocar_caja"><span class="muted">Enfocar al llegar a la tarima</span></label>
-          <label class="row" style="gap:4px" title="Al acercarse a la caja avanza siguiendo la línea, a la velocidad de línea (necesita el firmware del carro con linea_ms)"><input type="checkbox" id="m_avance_linea"><span class="muted">Acercarse siguiendo la línea</span></label>
-        </div>
-        <div class="row" style="flex-wrap:wrap;gap:10px">
-          <label class="row" style="gap:4px"><span class="muted">Vel %</span><input type="number" id="m_vel" style="width:64px"></label>
-          <label class="row" style="gap:4px"><span class="muted">Pulso ms</span><input type="number" id="m_pulso_ms" style="width:70px"></label>
-          <label class="row" style="gap:4px"><span class="muted">Pulso mín ms</span><input type="number" id="m_pulso_min_ms" style="width:70px"></label>
-          <label class="row" style="gap:4px"><span class="muted">Espera ms</span><input type="number" id="m_espera_ms" style="width:70px"></label>
-          <label class="row" style="gap:4px"><span class="muted">Tolerancia px</span><input type="number" id="m_tol_px" style="width:60px"></label>
-          <label class="row" style="gap:4px"><span class="muted">Mitad caja mm</span><input type="number" id="m_caja_mitad_mm" style="width:60px"></label>
-          <label class="row" style="gap:4px" title="Con el QR leído, avanza esto por la línea antes de empezar a buscar la caja (la caja siempre está más adelante del QR). 0 = no avanza"><span class="muted">Avance tras QR mm</span><input type="number" id="m_avance_qr_mm" style="width:60px"></label>
-          <label class="row" style="gap:4px"><input type="checkbox" id="m_qr_obligatorio"><span class="muted">QR obligatorio</span></label>
-          <button class="btn sm" id="mGuardar">Guardar</button>
-        </div>
-        <pre class="mono" id="mLog" style="max-height:180px;overflow:auto;font-size:12px;margin:8px 0 0;white-space:pre-wrap"></pre>
-      </div>
       </div>
       <div class="grid" id="brazo-params" style="margin-top:14px"></div>
     </section>
@@ -729,13 +752,13 @@ function checkDup(){
 
 // ---------------------------------------------------------------- movimiento
 let moveDir=null, moveTimer=null;
-$$("#segMov button").forEach(b=>b.addEventListener("click",()=>{
-  S.movMode=b.dataset.v; $$("#segMov button").forEach(x=>x.classList.toggle("on",x===b));
-  $("#pulsoRow").style.display=S.movMode==="pulso"?"flex":"none";
+$$("#segMov button, #segMovV button").forEach(b=>b.addEventListener("click",()=>{
+  S.movMode=b.dataset.v; $$("#segMov button, #segMovV button").forEach(x=>x.classList.toggle("on",x.dataset.v===S.movMode));
+  $("#pulsoRow").style.display=S.movMode==="pulso"?"flex":"none"; $("#pulsoRowV").style.display=S.movMode==="pulso"?"flex":"none";
   $("#movHint").textContent=S.movMode==="pulso"?"Un toque = un pulso de la duración indicada. STOP lo corta.":"Mantené presionado el botón o la tecla. Al soltar frena; si se corta la conexión frena solo (failsafe).";
 }));
 function startMove(dir){
-  if(S.movMode==="pulso"){ cmd({c:"mover",dir,ms:clamp(+$("#pulsoMs").value,50,10000)}); flashBtn(dir); return; }
+  if(S.movMode==="pulso"){ const pm=$("#tab-vision").classList.contains("on")?$("#pulsoMsV"):$("#pulsoMs"); cmd({c:"mover",dir,ms:clamp(+pm.value,50,10000)}); flashBtn(dir); return; }
   if(moveDir===dir) return;
   clearInterval(moveTimer); moveDir=dir; markPad(dir);
   cmd({c:"mover",dir,ms:0});
@@ -745,18 +768,19 @@ function endMove(){
   if(!moveDir) return; clearInterval(moveTimer); moveTimer=null; moveDir=null; markPad(null);
   cmd({c:"stop",suave:1});
 }
-function markPad(dir){ $$("#pad [data-dir]").forEach(b=>b.classList.toggle("act",b.dataset.dir===dir)); }
+function markPad(dir){ $$("#pad [data-dir], #padV [data-dir]").forEach(b=>b.classList.toggle("act",b.dataset.dir===dir)); }
 function flashBtn(dir){ markPad(dir); setTimeout(()=>markPad(null),250); }
-$$("#pad [data-dir]").forEach(b=>{
+$$("#pad [data-dir], #padV [data-dir]").forEach(b=>{
   b.addEventListener("pointerdown",e=>{ e.preventDefault(); b.setPointerCapture(e.pointerId); startMove(b.dataset.dir); });
   ["pointerup","pointercancel","lostpointercapture"].forEach(ev=>b.addEventListener(ev,()=>{ if(S.movMode==="hold") endMove(); }));
 });
 $("#padStop").addEventListener("click",emergencyStop);
+$("#padStopV").addEventListener("click",emergencyStop);
 const KEYS={w:"adelante",arrowup:"adelante",s:"atras",arrowdown:"atras",a:"giro_izq",arrowleft:"giro_izq",d:"giro_der",arrowright:"giro_der",q:"lat_izq",e:"lat_der"};
 const typing=()=>["INPUT","SELECT","TEXTAREA"].includes(document.activeElement?.tagName) && document.activeElement.type!=="range" && document.activeElement.type!=="checkbox";
 document.addEventListener("keydown",e=>{
   if(e.code==="Space" && !typing()){ e.preventDefault(); emergencyStop(); return; }
-  if(!$("#tab-traccion").classList.contains("on") || typing() || e.ctrlKey || e.metaKey) return;
+  if(!($("#tab-traccion").classList.contains("on")||$("#tab-vision").classList.contains("on")) || typing() || e.ctrlKey || e.metaKey) return;
   const dir=KEYS[e.key.toLowerCase()]; if(!dir) return; e.preventDefault(); if(e.repeat) return; startMove(dir);
 });
 document.addEventListener("keyup",e=>{ const dir=KEYS[e.key.toLowerCase()]; if(dir && dir===moveDir && S.movMode==="hold") endMove(); });
@@ -884,6 +908,7 @@ function vRenderCajas(cal){
       sel.innerHTML=nombres.map(n=>`<option value="${n}">${n}</option>`).join("");
     sel.value=cal.caja_activa||"";
   }
+  mRenderCajas();
   const c=cal.color; $("#vCajaColor").innerHTML=c?`color <span style="display:inline-block;width:12px;height:12px;border:1px solid #888;vertical-align:middle;background:hsl(${c[0]*2},${Math.round(c[1]/2.55)}%,${Math.round(c[2]/5.1)}%)"></span>`:`<span style="color:var(--err)">sin color: Detectar por color + clic sobre la caja</span>`;
 }
 function vRenderCal(cal){
@@ -955,7 +980,19 @@ $("#vAgarrar").addEventListener("click",async()=>{ if(!V.obj) return toast("Prim
 $$("#nav button[data-tab]").forEach(b=>b.addEventListener("click",()=>{ if(b.dataset.tab==="vision"){ if(!$("#visImg").src) $("#visImg").src="/video_feed"; vEstado(); } }));
 setInterval(()=>{ if($("#tab-vision").classList.contains("on")) vEstado(); },2000);
 // ---------------------------------------------------------------- misión
-const M_CAMPOS=["vel","pulso_ms","pulso_min_ms","espera_ms","tol_px","caja_mitad_mm","avance_qr_mm"];
+const M_CAMPOS=["vel","pulso_ms","pulso_min_ms","espera_ms","tol_px","caja_mitad_mm","avance_qr_mm","avance_qr_ms","cam_lat_ms","descarga_s","avance_carga_mm"];
+const M={cajasPos:["","",""]};      // caja elegida en cada posición ("" = la activa en Imagen, "-" = no agarra)
+function mCajasPos(){ return $$(".mcaja").map(x=>x.value||"-").join(","); }
+function mRenderCajas(){
+  const cajas=Object.keys((V.cal&&V.cal.cajas)||{}), opts=["-",...cajas];
+  $$(".mcaja").forEach((sel,i)=>{
+    if(document.activeElement===sel) return;
+    if(sel.options.length!==opts.length || [...sel.options].some((o,k)=>o.value!==opts[k]))
+      sel.innerHTML=opts.map(n=>`<option value="${n}">${n==="-"?"- (no agarra nada)":n}</option>`).join("");
+    const v=(M.cajasPos[i]||"").trim().toLowerCase();
+    sel.value=opts.includes(v)?v:"-";
+  });
+}
 function mRender(j){
   if(!j||!j.ok) return;
   const e=j.estado, f=$("#mFase");
@@ -968,16 +1005,17 @@ function mRender(j){
   $("#m_dejar").checked=!!j.cfg.dejar;
   $("#m_avance_linea").checked=!!j.cfg.avance_linea;
   $("#m_enfocar_caja").checked=!!j.cfg.enfocar_caja;
-  if(document.activeElement!==$("#m_posiciones")) $("#m_posiciones").value=j.cfg.posiciones||"";
-  if(document.activeElement!==$("#m_cajas_pos")) $("#m_cajas_pos").value=j.cfg.cajas_pos||"";
+  M.cajasPos=String(j.cfg.cajas_pos||"").split(","); mRenderCajas();
   if(document.activeElement!==$("#m_caja_n")) $("#m_caja_n").value=j.cfg.caja_n;
 }
 async function mEstado(){ mRender(await api("/api/mision")); }
 $("#mIniciar").addEventListener("click",async()=>{ const j=await api("/api/mision",{accion:"iniciar"}); mRender(j); if(j&&j.ok) toast("Misión iniciada"); });
 $("#mAbortar").addEventListener("click",async()=>{ mRender(await api("/api/mision",{accion:"abortar"})); });
 $("#vEnfocar").addEventListener("click",async()=>{ try{ await fetch("/api/cam/enfocar",{method:"POST"}); }catch(e){} });
-$("#mGuardar").addEventListener("click",async()=>{ const cfg={qr_obligatorio:$("#m_qr_obligatorio").checked,dejar:$("#m_dejar").checked,avance_linea:$("#m_avance_linea").checked,enfocar_caja:$("#m_enfocar_caja").checked,posiciones:$("#m_posiciones").value.trim(),cajas_pos:$("#m_cajas_pos").value.trim().toLowerCase(),caja_n:+$("#m_caja_n").value}; for(const k of M_CAMPOS) cfg[k]=+$("#m_"+k).value;
+$("#mGuardar").addEventListener("click",async()=>{ const cfg={qr_obligatorio:$("#m_qr_obligatorio").checked,dejar:$("#m_dejar").checked,avance_linea:$("#m_avance_linea").checked,enfocar_caja:$("#m_enfocar_caja").checked,cajas_pos:mCajasPos(),caja_n:+$("#m_caja_n").value}; for(const k of M_CAMPOS) cfg[k]=+$("#m_"+k).value;
   const j=await api("/api/mision",{accion:"config",cfg}); mRender(j); if(j&&j.ok) toast("Guardado"); });
+$$(".mcaja").forEach(sel=>sel.addEventListener("change",async()=>{
+  const j=await api("/api/mision",{accion:"config",cfg:{cajas_pos:mCajasPos()}}); mRender(j); if(j&&j.ok) toast("Cajas por posición: "+mCajasPos()); }));
 setInterval(()=>{ if($("#tab-vision").classList.contains("on")) mEstado(); },1000);
 
 $("#btnIk").addEventListener("click",()=>ik(false));
@@ -1051,6 +1089,9 @@ function drawArm(){
 function renderBrazo(j){
   const b=j.brazo_tel||{}, on=!!j.brazo_online; BT.online=on; BT.tel=b;
   $("#chipBrazo").className="chip "+(on?"ok":"bad");
+  const vb=(on&&b.vb!=null&&b.vbok)?Number(b.vb):null;
+  $("#chipBat").className="chip mono"+(vb==null?"":(vb<16.5?" bad":" ok"));
+  $("#chipBat").innerHTML="<i></i>Batería "+(vb==null?"—":`${b.vbp}% · ${vb.toFixed(1)} V`+(vb<16.5?" · BAJA":""));
   $("#brazoEdad").textContent=on?"":(j.brazo_tel_edad!=null?`(hace ${fmtAgo(j.brazo_tel_edad)})`:"(nunca)");
   $("#bOnline").textContent=on?"online":(j.brazo_tel_edad!=null?`offline (hace ${fmtAgo(j.brazo_tel_edad)})`:"nunca conectado");
   $("#bOnline").style.color=on?"var(--ok)":"var(--err)";
@@ -1148,7 +1189,7 @@ function fmtAgo(s){ if(s==null) return "—"; if(s<60) return Math.round(s)+" s"
 
 // ---------------------------------------------------------------- init
 loadParams().then(()=>{
-  try{ let t=localStorage.getItem("rb_tab"); if(t==="brazo") t="vision"; if(t) $(`#nav button[data-tab="${t}"]`)?.click(); }catch(e){}
+  $('#nav button[data-tab="vision"]')?.click(); mEstado();      // 09/12: arranca en Brazo y visión (cámara + control manual + misión)
 });
 renderWheels(null); renderIR(null,false);
 setInterval(poll,300); poll();

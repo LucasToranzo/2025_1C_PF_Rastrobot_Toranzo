@@ -1,4 +1,4 @@
-// config_rastrojero.h - generado por panel_rastrojero.py el 2026-11-15 23:03 (valores calibrados del panel)
+// config_rastrojero.h - sincronizado con params_rastrojero.json del panel (06/12/2026)
 // Reemplazar este archivo en la carpeta del sketch y volver a flashear.
 // Formato: X(nombre, valor)   -  NO cambiar nombres ni orden a mano.
 #pragma once
@@ -35,7 +35,7 @@
   X(kick_paso, 40) /* Escalonado entre ruedas [ms] */ \
   X(failsafe_ms, 1000) /* Failsafe manual [ms] */ \
   /* ---- Seguimiento de línea ---- */ \
-  X(lin_escala, 100) /* Velocidad avance (% de PWM avance) [%] */ \
+  X(lin_escala, 46) /* Velocidad avance (% de PWM avance) [%] */ \
   X(lin_giro_escala, 100) /* Velocidad corrección (% de PWM giro/lateral) [%] */ \
   X(lin_corr, 0) /* Tipo de corrección */ \
   X(lin_t_avance, 60) /* Pulso de avance (sin uso: avance continuo) [ms] */ \
@@ -57,25 +57,28 @@
   X(ir_negro, 0) /* Nivel que significa negro */ \
   X(ir_espejo, 0) /* Espejar sensores (izq <-> der) */ \
   /* ---- Obstáculos y marcas ---- */ \
-  X(dist_obs, 15) /* Distancia de obstáculo [cm] */ \
+  X(dist_obs, 20) /* Distancia de obstáculo [cm] */ \
   X(obs_accion, 1) /* Al detectar obstáculo */ \
   X(obs_confirma, 2) /* Lecturas seguidas para confirmar obstáculo */ \
+  X(obs_activo, 1) /* Detectar obstáculos (0 = ignora el HC: lo usa la misión rumbo al tótem de carga) */ \
   X(obs_t_libre, 1000) /* Tiempo despejado para reanudar (modo esperar) [ms] */ \
   X(qr_timeout, 8000) /* Espera de QR en marca (0 = sin límite) [ms] */ \
-  X(marca_espera, 1500) /* Espera tras QR (0 = botón Continuar) [ms] */ \
+  X(marca_espera, 0) /* Espera tras QR (0 = botón Continuar) [ms] */ \
   X(marca_t_salida, 300) /* Avance para salir de la marca [ms] */ \
   /* ---- Esquive (por la izquierda, 5 fases) ---- */ \
   X(esq_t_giro, 700) /* 1 · Giro 45° izq al empezar [ms] */ \
-  X(esq_t_giro_d, 1000) /* 3 · Giro 45° der para quedar paralelo [ms] */ \
+  X(esq_t_giro_d, 700) /* 3 · Giro 45° der para quedar paralelo [ms] */ \
   X(esq_t_avance, 500) /* 2 · Avance en diagonal (se aleja de la línea) [ms] */ \
   X(esq_vel_lenta, 70) /* 4 · Velocidad del tramo paralelo [%] */ \
   X(esq_margen, 10) /* 4 · Margen para 'ver' el objeto a la derecha [cm] */ \
-  X(esq_t_libre, 2000) /* 4 · Avance extra tras dejar de ver el objeto [ms] */ \
+  X(esq_t_libre, 1000) /* 4 · Avance extra tras dejar de ver el objeto [ms] */ \
   X(esq_t_min_par, 800) /* 4 · Tramo paralelo mínimo [ms] */ \
   X(esq_t_max_par, 10000) /* 4 · Tramo paralelo máximo (si no termina, frena) [ms] */ \
   X(esq_t_vuelta, 700) /* 5 · Giro der hacia la línea [ms] */ \
-  X(esq_t_buscar, 3000) /* 5 · Avance máximo buscando la línea [ms] */ \
-  X(esq_t_cruce, 1500) /* 5 · Tope para cruzar la línea antes de alinear [ms] */ \
+  X(esq_vel_vuelta, 45) /* 5 · Velocidad al buscar y cruzar la línea [%] */ \
+  X(esq_t_buscar, 6000) /* 5 · Avance máximo buscando la línea [ms] */ \
+  X(esq_t_cruce, 3000) /* 5 · Tope para cruzar la línea antes de alinear [ms] */ \
+  X(esq_ignora_marca, 3000) /* 5 · Ignorar marcas (3 en negro) tras esquivar [ms] */ \
   X(esq_pausa, 150) /* Pausa entre fases [ms] */ \
   /* ---- Servo y ultrasonido ---- */ \
   X(sv_centro, 90) /* Servo centro [°] */ \

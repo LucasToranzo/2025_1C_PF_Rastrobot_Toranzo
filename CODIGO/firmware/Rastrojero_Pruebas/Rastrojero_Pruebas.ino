@@ -963,12 +963,12 @@ void esquivar(uint32_t e) {
   decision = "ESQ-VUELVE";
   if (!mover(D_GIRO_DER, PR(esq_t_vuelta), 100, 0, 0, e)) return;
   if (!esperar(PR(esq_pausa), e)) return;
-  int r = moverHastaIR(D_ADELANTE, 100, PR(esq_t_buscar), 0b111, e);
+  int r = moverHastaIR(D_ADELANTE, PR(esq_vel_vuelta), PR(esq_t_buscar), 0b111, e);   // 11/12: despacio, para no pasarse de la linea
   if (r < 0) return;
   if (r == 1) {
     // termina de cruzarla y gira a la izq hasta que el centro la tome
     decision = "ESQ-ALINEA";
-    if (moverHastaIR(D_ADELANTE, 100, PR(esq_t_cruce), 0, e) < 0) return;
+    if (moverHastaIR(D_ADELANTE, PR(esq_vel_vuelta), PR(esq_t_cruce), 0, e) < 0) return;
     if (!esperar(PR(esq_pausa), e)) return;
     if (moverHastaIR(D_GIRO_IZQ, PR(lin_giro_escala), PR(esq_t_giro) * 3, 0b010, e) < 0) return;
     evento("linea reencontrada tras esquivar");
@@ -980,6 +980,8 @@ void esquivar(uint32_t e) {
   obsConf = 0;
   tCero = 0;
   tUltUltra = 0;
+  // 11/12: al reencontrar la linea en diagonal los 3 IR pueden leer negro un instante: no es una marca
+  tIgnorarMarcaHasta = millis() + (unsigned long)PR(esq_ignora_marca);
 }
 
 void tareaMarca(uint32_t e) {
@@ -1059,7 +1061,7 @@ void tareaLinea(bool obj) {
 
   // ---------- Obstaculo al frente (solo yendo derecho) ----------
   bool deFrente = (dirActual == D_ADELANTE || dirActual == D_NINGUNA);  // no en giros (paredes en curvas)
-  if (!lineaPulso && !busqActiva && deFrente && millis() - tUltUltra >= (unsigned long)PR(us_periodo)) {
+  if (PR(obs_activo) && !lineaPulso && !busqActiva && deFrente && millis() - tUltUltra >= (unsigned long)PR(us_periodo)) {
     long d = medirRapida();
     obsConf = (d < PR(dist_obs)) ? obsConf + 1 : 0;
     if (obsConf >= PR(obs_confirma)) {
